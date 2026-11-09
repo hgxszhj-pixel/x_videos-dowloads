@@ -346,69 +346,15 @@
   color: #888;
 }
 
-/* 头部卡 */
-.header-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding: var(--space-4) 20px;
-  background: var(--card-bg);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-}
-.brand {
-  font-size: var(--font-xl);
-  font-weight: 700;
-  background: var(--gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.brand-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.header-right {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
 .swatches {
   display: flex;
   gap: var(--space-1);
 }
-.btn-gear {
-  padding: var(--space-1) var(--space-2);
-  background: transparent;
-  border: 1px solid #ccc;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-md);
-  cursor: pointer;
-}
-.btn-ghost-pill {
-  padding: 6px 10px;
-  background: #f5f5f5;
-  color: #666;
-  border: none;
-  border-radius: var(--radius-lg);
-  font-size: var(--font-xs);
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--ease);
-}
-.status-pill {
-  font-size: var(--font-xs);
-  color: #888;
-  padding: var(--space-1) 10px;
-  background: #f0f0f0;
-  border-radius: var(--radius-lg);
-}
 
-/* URL 卡 */
+/* URL 卡（内容卡统一 var(--card) 浅底，深色只用于外壳/顶栏） */
 .url-card {
   padding: var(--space-5);
-  background: var(--card-bg);
+  background: var(--card);
   border-radius: var(--radius-lg);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
   margin-bottom: var(--space-4);
@@ -443,25 +389,25 @@
   height: 100%;
   padding: 0 18px;
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid #d8d8d8;
   border-radius: var(--radius-md);
-  color: #dfe9e6;
+  color: #444;
   font-weight: 600;
   font-size: var(--font-md);
   cursor: pointer;
   transition: var(--ease);
 }
 .abtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.3);
+  background: #f4f4f4;
+  border-color: #c2c2c2;
 }
 .abtn:active:not(:disabled) {
   filter: brightness(0.92);
 }
 .abtn:disabled {
   background: transparent;
-  border-color: rgba(255, 255, 255, 0.08);
-  color: #7c8f8a;
+  border-color: #eee;
+  color: #bbb;
   cursor: not-allowed;
   box-shadow: none;
 }
@@ -489,22 +435,22 @@
 /* 次行动：分析课程 —— 描边用主题强调色 */
 .abtn--course {
   border-color: var(--accent);
-  color: #fff;
+  color: var(--accent);
 }
 .abtn--course:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(17, 153, 142, 0.08);
   border-color: var(--accent);
 }
 
 /* 低优先：打开登录窗口 —— 无框文字按钮 */
 .abtn--login {
   border-color: transparent;
-  color: #9fb3ad;
+  color: #777;
 }
 .abtn--login:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
+  background: #f4f4f4;
   border-color: transparent;
-  color: #fff;
+  color: #333;
 }
 
 /* 危险次要动作：清空 —— 靠右，红字无框 */
