@@ -248,9 +248,10 @@ async fn is_logged_in_via_ego_lite() -> LoginStatus {
 /// 「登录了但还是用旧 cookie」持续到重启。
 const EGO_LITE_COOKIE_CACHE_TTL_SECS: u64 = 60;
 
-/// ego-lite cookie 解密缓存条目:`(取回时刻, 原始条目列表)`。
+/// ego-lite cookie 解密缓存条目:`(取回时刻, Cookies 库指纹, 原始条目列表)`。
 #[cfg(target_os = "macos")]
-type EgoCookieCache = std::sync::Mutex<Option<(std::time::Instant, Vec<(String, String, String)>)>>;
+type EgoCookieCache =
+    std::sync::Mutex<Option<(std::time::Instant, u64, Vec<(String, String, String)>)>>;
 
 /// ego-lite cookie 解密缓存。
 ///
@@ -259,7 +260,8 @@ type EgoCookieCache = std::sync::Mutex<Option<(std::time::Instant, Vec<(String, 
 #[cfg(target_os = "macos")]
 static EGO_LITE_COOKIE_CACHE: std::sync::OnceLock<EgoCookieCache> = std::sync::OnceLock::new();
 
-/// 从 ego-lite 的 Default/Cookies SQLite 数据库读 tulingpyton.cn 相关 cookies,
+/// 从 ego-lite 的 Cookies SQLite 数据库读 tulingpyton.cn 相关 cookies,
+/// (库路径按 `Local State → profile.last_used` 发现在用的 profile,见 [`ego_lite_cookies_db_in`]),
 /// 用 Keychain "ego safe storage" 派生 AES-128-GCM 密钥解密,返回 (host, name, value) 元组列表。
 /// 共享底层,供 [`decrypt_ego_lite_cookies_for_vip`] 和
 /// [`decrypt_ego_lite_cookies_for_host`] 两个包装函数使用。
@@ -274,9 +276,15 @@ static EGO_LITE_COOKIE_CACHE: std::sync::OnceLock<EgoCookieCache> = std::sync::O
 #[cfg(target_os = "macos")]
 fn decrypt_ego_lite_cookies_raw() -> anyhow::Result<Vec<(String, String, String)>> {
     let cache = EGO_LITE_COOKIE_CACHE.get_or_init(|| std::sync::Mutex::new(None));
+    // 指纹取自 Cookies 库本身:用户在 ego-lite 重新登录 → SQLite 被重写 →
+    // 指纹变 → 缓存立即失效。缺库时用 0,让 uncached 实现去报那条清楚的错误。
+    let fingerprint = ego_lite_cookies_db()
+        .map(|db| cookies_db_fingerprint(&db))
+        .unwrap_or(0);
     cached_with_ttl(
         cache,
         std::time::Duration::from_secs(EGO_LITE_COOKIE_CACHE_TTL_SECS),
+        fingerprint,
         decrypt_ego_lite_cookies_raw_uncached,
     )
 }
@@ -289,23 +297,108 @@ fn decrypt_ego_lite_cookies_raw() -> anyhow::Result<Vec<(String, String, String)
 ///
 /// `compute` 取 `Fn` 而非 `FnOnce` 是为了测试能多次调用同一个闭包;
 /// 实现内部每次只调它一次。
+///
+/// `fingerprint` 是数据源的「身份」:TTL 未到但指纹变了 ⇒ 必须重算。
+/// 这是给「用户在 ego-lite 重新登录」准备的 —— 用户不会等满 60 秒再点重试。
 fn cached_with_ttl<T: Clone>(
-    cache: &std::sync::Mutex<Option<(std::time::Instant, T)>>,
+    cache: &std::sync::Mutex<Option<(std::time::Instant, u64, T)>>,
     ttl: std::time::Duration,
+    fingerprint: u64,
     compute: impl Fn() -> anyhow::Result<T>,
 ) -> anyhow::Result<T> {
     {
         let guard = cache.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((at, value)) = guard.as_ref() {
-            if at.elapsed() < ttl {
+        if let Some((at, fp, value)) = guard.as_ref() {
+            if at.elapsed() < ttl && *fp == fingerprint {
                 return Ok(value.clone());
             }
         }
     }
     let value = compute()?;
     let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
-    *guard = Some((std::time::Instant::now(), value.clone()));
+    *guard = Some((std::time::Instant::now(), fingerprint, value.clone()));
     Ok(value)
+}
+
+/// ego-lite Cookies 库的路径:**按 Local State 记录的在用 profile 找**,不写死 `Default/`。
+///
+/// 为什么必须发现而不是写死:ego-lite 支持多账号(`Profile 2` / `Profile 3` …),
+/// 用户真正登录的那份在 `Profile N/Cookies` 里,`Default` 目录可能压根不存在。
+/// 写死时该文件缺失 ⇒ 本函数上游 bail ⇒ `is_logged_in` 退化成 `NotLoggedIn`
+/// ⇒ 回退到 Drission 那份旧 cookie ⇒ 服务端回 Code:2506 ⇒ 用户看到
+/// 「登录已过期」,而他在 ego-lite 里重新扫码**怎么扫都修不好**
+/// (程序读的根本不是他登录的那个 profile)。
+///
+/// 只在启动检查时调用一次,所以不加缓存。
+#[cfg(any(target_os = "macos", test))]
+fn ego_lite_cookies_db_in(base: &std::path::Path) -> Option<std::path::PathBuf> {
+    // 1. Chromium 的权威口径:Local State → profile.last_used
+    if let Ok(raw) = std::fs::read_to_string(base.join("Local State")) {
+        if let Ok(json) = serde_json::from_str::<serde_json::Value>(&raw) {
+            if let Some(used) = json.pointer("/profile/last_used").and_then(|v| v.as_str()) {
+                let db = base.join(used).join("Cookies");
+                if db.is_file() {
+                    return Some(db);
+                }
+            }
+        }
+    }
+    // 2. 退路:任何 profile 下有 Cookies,取最近写入的那个
+    let mut best: Option<(std::time::SystemTime, std::path::PathBuf)> = None;
+    if let Ok(entries) = std::fs::read_dir(base) {
+        for entry in entries.flatten() {
+            let db = entry.path().join("Cookies");
+            let Ok(mtime) = db.metadata().and_then(|m| m.modified()) else {
+                continue;
+            };
+            let newer = match &best {
+                Some((t, _)) => mtime > *t,
+                None => true,
+            };
+            if newer {
+                best = Some((mtime, db));
+            }
+        }
+    }
+    if let Some((_, db)) = best {
+        return Some(db);
+    }
+    // 3. 最后的退路:老布局 Default/Cookies
+    let db = base.join("Default").join("Cookies");
+    db.is_file().then_some(db)
+}
+
+/// 上面那份的 HOME 包装。见 [`ego_lite_cookies_db_in`]。
+#[cfg(target_os = "macos")]
+fn ego_lite_cookies_db() -> Option<std::path::PathBuf> {
+    let home = std::env::var_os("HOME")?;
+    let base =
+        std::path::PathBuf::from(home).join("Library/Application Support/Citro Labs/ego lite");
+    ego_lite_cookies_db_in(&base)
+}
+
+/// Cookies 库的「身份指纹」:主库与 WAL 的 mtime + 大小。
+///
+/// 用作缓存键的一部分:用户在 ego-lite 里重新登录 ⇒ SQLite 被重写 ⇒ 指纹变
+/// ⇒ 缓存立刻失效。只靠 TTL 的话,重登后最多 60 秒仍会用旧 cookie,
+/// 表现出来就是「刚扫码完点重试还是说过期」。
+#[cfg(any(target_os = "macos", test))]
+fn cookies_db_fingerprint(db: &std::path::Path) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let mut wal = db.as_os_str().to_os_string();
+    wal.push("-wal");
+    for path in [db.to_path_buf(), std::path::PathBuf::from(wal)] {
+        match path.metadata() {
+            Ok(m) => {
+                m.modified().ok().hash(&mut hasher);
+                m.len().hash(&mut hasher);
+            }
+            // 文件不存在也要占位,否则「WAL 刚被删」与「WAL 没变」撞成同一个指纹
+            Err(_) => 0u8.hash(&mut hasher),
+        }
+    }
+    hasher.finish()
 }
 
 /// 解密 ego-lite cookie 的**未缓存**实现。见 [`decrypt_ego_lite_cookies_raw`]。
@@ -313,17 +406,12 @@ fn cached_with_ttl<T: Clone>(
 fn decrypt_ego_lite_cookies_raw_uncached() -> anyhow::Result<Vec<(String, String, String)>> {
     use rusqlite::Connection;
 
-    // 1. ego-lite profile 路径
-    let home = std::env::var_os("HOME").ok_or_else(|| anyhow!("HOME not set"))?;
-    let profile =
-        std::path::PathBuf::from(home).join("Library/Application Support/Citro Labs/ego lite");
-    if !profile.exists() {
-        anyhow::bail!("ego-lite profile 不存在: {profile:?}");
-    }
-    let cookies_db = profile.join("Default/Cookies");
-    if !cookies_db.exists() {
-        anyhow::bail!("ego-lite Default/Cookies 不存在: {cookies_db:?}");
-    }
+    // 1. ego-lite Cookies 库(发现在用 profile,不写死 Default/)
+    let cookies_db = ego_lite_cookies_db().ok_or_else(|| {
+        anyhow!(
+            "ego-lite Cookies 库不存在:profile 下找不到任何 Cookies(用户可能从未在 ego-lite 登录)"
+        )
+    })?;
 
     // 2. Keychain 密码 (2026-08-01 实测: ego-lite 在 Keychain 注册的 service
     //    名是 "ego safe storage" (小写),不是 Chromium 默认的 "Chrome Safe Storage"
@@ -1201,6 +1289,9 @@ mod tests {
     /// 至少一条会失败。缓存写错不会让编译失败,只有计数断言能抓住。
     mod cookie_cache {
         use super::super::cached_with_ttl;
+
+        /// 与 `EGO_LITE_COOKIE_CACHE` 同形:`(取回时刻, 指纹, 值)`。
+        type Cache<T> = Mutex<Option<(std::time::Instant, u64, T)>>;
         use std::sync::atomic::{AtomicUsize, Ordering};
         use std::sync::Mutex;
         use std::time::Duration;
@@ -1208,18 +1299,18 @@ mod tests {
         /// TTL 内必须只真的算一次 —— 缓存写空就退化成 N 次 Keychain 访问。
         #[test]
         fn cache_hit_avoids_recompute() {
-            let cache: Mutex<Option<(std::time::Instant, String)>> = Mutex::new(None);
+            let cache: Cache<String> = Mutex::new(None);
             let calls = AtomicUsize::new(0);
             let compute = || {
                 calls.fetch_add(1, Ordering::SeqCst);
                 Ok::<_, anyhow::Error>("cookie".to_string())
             };
             assert_eq!(
-                cached_with_ttl(&cache, Duration::from_secs(60), compute).unwrap(),
+                cached_with_ttl(&cache, Duration::from_secs(60), 0, compute).unwrap(),
                 "cookie"
             );
             assert_eq!(
-                cached_with_ttl(&cache, Duration::from_secs(60), compute).unwrap(),
+                cached_with_ttl(&cache, Duration::from_secs(60), 0, compute).unwrap(),
                 "cookie"
             );
             assert_eq!(
@@ -1232,14 +1323,14 @@ mod tests {
         /// TTL 过期必须重算 —— 否则改了 cookie 也不生效。
         #[test]
         fn expired_cache_recomputes() {
-            let cache: Mutex<Option<(std::time::Instant, String)>> = Mutex::new(None);
+            let cache: Cache<String> = Mutex::new(None);
             let calls = AtomicUsize::new(0);
             let compute = || {
                 calls.fetch_add(1, Ordering::SeqCst);
                 Ok::<_, anyhow::Error>("cookie".to_string())
             };
-            cached_with_ttl(&cache, Duration::from_millis(0), compute).unwrap();
-            cached_with_ttl(&cache, Duration::from_millis(0), compute).unwrap();
+            cached_with_ttl(&cache, Duration::from_millis(0), 0, compute).unwrap();
+            cached_with_ttl(&cache, Duration::from_millis(0), 0, compute).unwrap();
             assert_eq!(calls.load(Ordering::SeqCst), 2, "TTL=0 必须每次重算");
         }
 
@@ -1250,7 +1341,7 @@ mod tests {
         /// 断言立刻红。
         #[test]
         fn failure_is_not_cached() {
-            let cache: Mutex<Option<(std::time::Instant, String)>> = Mutex::new(None);
+            let cache: Cache<String> = Mutex::new(None);
             let calls = AtomicUsize::new(0);
             let compute = || {
                 if calls.fetch_add(1, Ordering::SeqCst) == 0 {
@@ -1260,14 +1351,96 @@ mod tests {
                 }
             };
             assert!(
-                cached_with_ttl(&cache, Duration::from_secs(60), compute).is_err(),
+                cached_with_ttl(&cache, Duration::from_secs(60), 0, compute).is_err(),
                 "首次调用应当失败"
             );
             assert_eq!(
-                cached_with_ttl(&cache, Duration::from_secs(60), compute).unwrap(),
+                cached_with_ttl(&cache, Duration::from_secs(60), 0, compute).unwrap(),
                 "cookie",
                 "失败不该被缓存 —— 用户登录后重试必须能成功"
             );
+        }
+
+        /// 指纹变了就必须重算,即便 TTL 一秒都没过。
+        ///
+        /// 这是「用户刚扫码登录完就点重试」那条路:只认 TTL 的话最多有 60 秒
+        /// 仍拿旧 cookie,用户看到的是「登录了还是说过期」。
+        #[test]
+        fn fingerprint_change_invalidates_cache() {
+            let cache: Cache<String> = Mutex::new(None);
+            let calls = AtomicUsize::new(0);
+            let compute = || {
+                let n = calls.fetch_add(1, Ordering::SeqCst);
+                Ok::<_, anyhow::Error>(format!("cookie-{n}"))
+            };
+            let first = cached_with_ttl(&cache, Duration::from_secs(60), 111, compute).unwrap();
+            // 同指纹 → 命中
+            let hit = cached_with_ttl(&cache, Duration::from_secs(60), 111, compute).unwrap();
+            assert_eq!(first, hit);
+            assert_eq!(calls.load(Ordering::SeqCst), 1, "同指纹应当命中缓存");
+            // 换指纹(用户重新登录,Cookies 库被重写)→ 必须重算
+            let fresh = cached_with_ttl(&cache, Duration::from_secs(60), 222, compute).unwrap();
+            assert_eq!(calls.load(Ordering::SeqCst), 2, "指纹变了必须重算");
+            assert_ne!(first, fresh, "重算必须拿到新值,不能返回旧值");
+        }
+    }
+
+    /// ego-lite 的 Cookies 库发现规则(多账号 profile)。
+    ///
+    /// 背景:用户真正的登录态在 `Profile 2/Cookies`,而 `Default/` 根本不存在。
+    /// 写死 `Default` 会让上层退化成 NotLoggedIn → 回退 Drission 旧 cookie →
+    /// 服务端 Code:2506。这三条锁住「发现」而不是「猜」。
+    mod ego_lite_profile {
+        use super::super::ego_lite_cookies_db_in;
+        use std::fs;
+
+        fn write(path: &std::path::Path, body: &str) {
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, body).unwrap();
+        }
+
+        /// Local State 说在用 Profile 2 ⇒ 必须取 Profile 2 的 Cookies(哪怕没有 Default)。
+        #[test]
+        fn follows_last_used_profile() {
+            let dir = tempfile::tempdir().unwrap();
+            let base = dir.path();
+            write(
+                &base.join("Local State"),
+                r#"{"profile":{"last_used":"Profile 2","info_cache":{"Profile 2":{},"Profile 3":{}}}}"#,
+            );
+            write(&base.join("Profile 2/Cookies"), "db");
+            write(&base.join("Profile 3/Cookies"), "db");
+
+            let found = ego_lite_cookies_db_in(base).expect("应当找到 Profile 2 的 Cookies");
+            assert_eq!(found, base.join("Profile 2/Cookies"));
+        }
+
+        /// 没有 Local State 时退路:取最近写入的那个 profile。
+        #[test]
+        fn falls_back_to_newest_cookies() {
+            let dir = tempfile::tempdir().unwrap();
+            let base = dir.path();
+            write(&base.join("Profile 2/Cookies"), "db");
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            write(&base.join("Profile 9/Cookies"), "db");
+
+            let found = ego_lite_cookies_db_in(base).expect("应当找到某个 profile 的 Cookies");
+            assert_eq!(
+                found,
+                base.join("Profile 9/Cookies"),
+                "应取 mtime 最新的那份"
+            );
+        }
+
+        /// 老布局(只有 Default/Cookies)仍然要能用 —— 别为了修新情况弄坏旧情况。
+        #[test]
+        fn falls_back_to_default_layout() {
+            let dir = tempfile::tempdir().unwrap();
+            let base = dir.path();
+            write(&base.join("Default/Cookies"), "db");
+
+            let found = ego_lite_cookies_db_in(base).expect("应当找到 Default/Cookies");
+            assert_eq!(found, base.join("Default/Cookies"));
         }
     }
 

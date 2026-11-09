@@ -121,7 +121,7 @@ pub fn import_from_ego_lite() -> anyhow::Result<()> {
 
     // 5. 输出摘要 (与 handle_shanhu_login_cookie 风格对齐)
     println!("✓ SHANHU session 已从 ego-lite 导入");
-    println!("  源:   ~/Library/Application Support/Citro Labs/ego lite/Default/Cookies");
+    println!("  源:   ~/Library/Application Support/Citro Labs/ego lite/<在用 profile>/Cookies");
     println!("  cookie 数: {} (跳过 {} 个非 SHANHU 域)", kept, skipped);
     let s = session_summary();
     if let Some(p) = s.path {
