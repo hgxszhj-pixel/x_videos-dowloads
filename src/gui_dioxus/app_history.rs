@@ -8,7 +8,6 @@ use dioxus::prelude::*;
 
 use super::components::{CardShadow, CloseButton, DestructivePillButton, WhiteCard};
 use super::store::clear_global_history;
-use super::theme::{TEXT_MUTED, TEXT_PRIMARY};
 use super::types::AppState;
 
 /// 历史记录面板
@@ -19,17 +18,17 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
             shadow: CardShadow::Soft,
             scrollable: true,
             div {
-                style: "display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;",
+                class: "hist-header",
                 div {
-                    style: "display: flex; align-items: center; gap: 8px;",
-                    div { style: "font-size: 24px;", "📜" }
+                    class: "hist-title-group",
+                    div { class: "hist-icon", "📜" }
                     div {
-                        style: "font-size: 16px; font-weight: 700; background: {state.read().theme.gradient()}; -webkit-background-clip: text; -webkit-text-fill-color: transparent;",
+                        class: "hist-title",
                         "下载历史"
                     }
                 }
                 div {
-                    style: "display: flex; gap: 8px;",
+                    class: "hist-actions",
                     DestructivePillButton {
                         onclick: move |_| {
                             // 清空全局历史
@@ -47,13 +46,13 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
             }
             if state.read().history.is_empty() {
                 div {
-                    style: "text-align: center; padding: 40px; color: {TEXT_MUTED};",
-                    div { style: "font-size: 48px; margin-bottom: 12px;", "📭" }
-                    div { style: "font-size: 14px;", "暂无下载记录" }
+                    class: "hist-empty",
+                    div { class: "hist-empty-icon", "📭" }
+                    div { class: "hist-empty-text", "暂无下载记录" }
                 }
             } else {
                 div {
-                    style: "display: flex; flex-direction: column; gap: 10px;",
+                    class: "hist-list",
                     for item in state.read().history.iter().rev().cloned() {
                         div {
                             onclick: move |_| {
@@ -61,19 +60,19 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
                                 state.write().url = item.url.clone();
                                 state.write().error_display = None;
                             },
-                            style: "{state.read().theme.bg_card_white()} display: flex; align-items: center; gap: 12px; padding: 12px; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;",
+                            class: "hist-item",
                             div {
-                                style: "{state.read().theme.bg_icon_success()} width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;",
-                                div { style: "font-size: 18px;", "✅" }
+                                class: "hist-badge",
+                                div { class: "hist-badge-icon", "✅" }
                             }
                             div {
-                                style: "flex: 1; min-width: 0;",
+                                class: "hist-body",
                                 div {
-                                    style: "font-size: 13px; font-weight: 600; color: {TEXT_PRIMARY}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;",
+                                    class: "hist-name",
                                     "{item.title}"
                                 }
                                 div {
-                                    style: "font-size: 11px; color: {TEXT_MUTED}; margin-top: 2px;",
+                                    class: "hist-meta",
                                     "👤 {item.uploader}  |  ⏱️ {item.duration}  |  🕐 {item.completed_at}"
                                 }
                             }

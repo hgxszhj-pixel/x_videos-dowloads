@@ -7,7 +7,6 @@
 use dioxus::prelude::*;
 
 use super::components::{CardShadow, WhiteCard};
-use super::theme::{BORDER_DEFAULT, TEXT_MUTED, TEXT_PRIMARY};
 use super::types::{AppState, VideoInfoDisplay};
 
 /// 单视频信息卡片
@@ -20,32 +19,32 @@ pub(super) fn VideoInfoCard(
         WhiteCard {
             shadow: CardShadow::Soft,
             div {
-                style: "display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #eee;",
-                div { style: "font-size: 24px;", "🎬" }
+                class: "vc-header",
+                div { class: "vc-icon", "🎬" }
                 div {
-                    style: "font-size: 16px; font-weight: 700; color: {TEXT_PRIMARY}; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;",
+                    class: "vc-title",
                     "{video_info.read().title}"
                 }
             }
             div {
-                style: "display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;",
+                class: "vc-grid",
                 div {
-                    style: "{state.read().theme.bg_card_subtle()} text-align: center; padding: 14px 8px;",
-                    div { style: "font-size: 11px; color: {TEXT_MUTED}; margin-bottom: 6px;", "👤 上传者" }
-                    div { style: "font-size: 12px; font-weight: 600; color: {TEXT_PRIMARY}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;", "{video_info.read().uploader}" }
+                    class: "vc-cell",
+                    div { class: "vc-label", "👤 上传者" }
+                    div { class: "vc-value", "{video_info.read().uploader}" }
                 }
                 div {
-                    style: "{state.read().theme.bg_card_subtle()} text-align: center; padding: 14px 8px;",
-                    div { style: "font-size: 11px; color: {TEXT_MUTED}; margin-bottom: 6px;", "⏱️ 时长" }
-                    div { style: "font-size: 12px; font-weight: 600; color: {TEXT_PRIMARY};", "{video_info.read().duration}" }
+                    class: "vc-cell",
+                    div { class: "vc-label", "⏱️ 时长" }
+                    div { class: "vc-value", "{video_info.read().duration}" }
                 }
                 div {
-                    style: "{state.read().theme.bg_card_subtle()} text-align: center; padding: 14px 8px;",
-                    div { style: "font-size: 11px; color: {TEXT_MUTED}; margin-bottom: 6px;", "📁 画质" }
+                    class: "vc-cell",
+                    div { class: "vc-label", "📁 画质" }
                     div {
-                        style: "font-size: 12px; font-weight: 600; color: {TEXT_PRIMARY};",
+                        class: "vc-value",
                         select {
-                            style: "width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid {BORDER_DEFAULT}; background: white; font-size: 12px; cursor: pointer;",
+                            class: "vc-select",
                             onchange: move |evt| {
                                 let format_id = evt.value();
                                 if !format_id.is_empty() {

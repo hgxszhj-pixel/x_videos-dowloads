@@ -228,31 +228,8 @@
    4. 应用外壳（app.rs 顶层）—— 四套主题 + 头部卡 + URL 卡
    ------------------------------------------------------------------------ */
 
-/* 四套主题：data-theme 由 state.theme.css_name() 写到根节点 */
-.app[data-theme="purple"] {
-  --bg: #1a1a2e;
-  --card-bg: rgba(102, 126, 234, 0.15);
-  --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --accent: #667eea;
-}
-.app[data-theme="ocean"] {
-  --bg: #0a192f;
-  --card-bg: rgba(0, 102, 255, 0.15);
-  --gradient: linear-gradient(135deg, #0066ff 0%, #00d4ff 100%);
-  --accent: #0066ff;
-}
-.app[data-theme="sunset"] {
-  --bg: #2d1f1f;
-  --card-bg: rgba(255, 107, 107, 0.15);
-  --gradient: linear-gradient(135deg, #ff6b6b 0%, #ffa502 100%);
-  --accent: #ff6b6b;
-}
-.app[data-theme="forest"] {
-  --bg: #0d261f;
-  --card-bg: rgba(17, 153, 142, 0.15);
-  --gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-  --accent: #11998e;
-}
+/* 主题变量由 app.rs 通过内联 style 写到根节点（见 theme.rs::css_vars）；
+   这里的 :root 只是兜底默认值。 */
 
 .app {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -542,4 +519,469 @@
   cursor: not-allowed;
 }
 
+/* ---------------------------------------------------------------------------
+   6. 历史面板（app_history.rs）
+   ------------------------------------------------------------------------ */
+.hist-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.hist-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.hist-icon {
+  font-size: 24px;
+}
+.hist-title {
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hist-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.hist-empty {
+  text-align: center;
+  padding: 40px;
+  color: #888;
+}
+.hist-empty-icon {
+  font-size: 48px;
+  margin-bottom: var(--space-3);
+}
+.hist-empty-text {
+  font-size: var(--font-md);
+}
+.hist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hist-item {
+  background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%);
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.hist-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+.hist-badge {
+  background: linear-gradient(135deg, #34a853 0%, #2ecc71 100%);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hist-badge-icon {
+  font-size: var(--font-lg);
+}
+.hist-body {
+  flex: 1;
+  min-width: 0;
+}
+.hist-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hist-meta {
+  font-size: var(--font-xs);
+  color: #888;
+  margin-top: 2px;
+}
 
+/* ---------------------------------------------------------------------------
+   7. 设置面板（app_settings.rs）
+   ------------------------------------------------------------------------ */
+.set-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.set-title {
+  font-size: var(--font-lg);
+  font-weight: 700;
+  color: #333;
+}
+.set-field {
+  margin-bottom: 14px;
+}
+.set-field--last {
+  margin-bottom: 18px;
+}
+.set-label {
+  font-size: 13px;
+  color: #555;
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+.set-row {
+  display: flex;
+  gap: 6px;
+}
+.set-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.set-btn-cancel {
+  padding: var(--space-2) var(--space-4);
+  background: #f0f0f0;
+  color: #555;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.set-btn-save {
+  padding: var(--space-2) var(--space-4);
+  background: var(--success);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--ease);
+}
+
+/* ---------------------------------------------------------------------------
+   8. 单视频信息卡（app_video_card.rs）
+   ------------------------------------------------------------------------ */
+.vc-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #eee;
+}
+.vc-icon {
+  font-size: 24px;
+}
+.vc-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #333;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+.vc-cell {
+  background: linear-gradient(135deg, #f8f9fa 0%, #f0f0f0 100%);
+  border-radius: 12px;
+  text-align: center;
+  padding: 14px var(--space-2);
+}
+.vc-label {
+  font-size: var(--font-xs);
+  color: #888;
+  margin-bottom: 6px;
+}
+.vc-value {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vc-select {
+  width: 100%;
+  padding: 6px var(--space-2);
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  background: #fff;
+  font-size: var(--font-sm);
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------------------
+   9. 批量视频列表（app_batch_video.rs）
+   ------------------------------------------------------------------------ */
+.bv-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.bv-icon {
+  font-size: 24px;
+}
+.bv-title {
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.bv-toolbar {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: 10px;
+  align-items: center;
+}
+.bv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+.bv-item {
+  background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%);
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  padding: 14px;
+  transition: var(--ease);
+}
+.bv-item-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--space-2);
+}
+.bv-num {
+  width: 26px;
+  height: 26px;
+  background: var(--gradient);
+  border-radius: 50%;
+  text-align: center;
+  line-height: 26px;
+  font-size: var(--font-sm);
+  color: #fff;
+  font-weight: 700;
+}
+.bv-name {
+  font-size: var(--font-md);
+  font-weight: 600;
+  color: #333;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bv-meta {
+  font-size: var(--font-xs);
+  color: #888;
+  padding-left: 36px;
+}
+.bv-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.bv-btn {
+  flex: 1;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  font-size: var(--font-lg);
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.bv-btn--start {
+  background: linear-gradient(135deg, var(--success) 0%, var(--success) 100%);
+  box-shadow: 0 4px 15px rgba(52, 168, 83, 0.4);
+}
+.bv-btn--cancel {
+  background: linear-gradient(135deg, var(--danger) 0%, #c62828 100%);
+  box-shadow: 0 4px 15px rgba(234, 67, 53, 0.4);
+}
+.bv-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------------------
+   10. 批量下载进度（app_batch_progress.rs）
+   ------------------------------------------------------------------------ */
+.bp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.bp-head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.bp-title {
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.bp-count {
+  font-size: var(--font-sm);
+  color: #888;
+  font-weight: 500;
+}
+.bp-cancel {
+  padding: 6px 14px;
+  background: linear-gradient(135deg, var(--danger) 0%, #c62828 100%);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: var(--font-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--ease);
+  box-shadow: 0 4px 15px rgba(234, 67, 53, 0.4);
+}
+.bp-track {
+  height: 10px;
+  background: #e8e8e8;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-top: var(--space-2);
+}
+.bp-fill {
+  height: 100%;
+  background: var(--gradient);
+  border-radius: 5px;
+  transition: width 0.3s ease;
+}
+.bp-hint {
+  font-size: var(--font-sm);
+  color: #888;
+  margin-top: 6px;
+}
+.bp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--space-4);
+}
+.bp-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: #f8f9fa;
+  border-radius: var(--radius-md);
+  transition: var(--ease);
+}
+.bp-row-track {
+  height: 10px;
+  background: #e8e8e8;
+  border-radius: 5px;
+  overflow: hidden;
+  flex: 1;
+}
+.bp-pct {
+  width: 45px;
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--accent);
+  text-align: right;
+}
+.bp-status {
+  width: 70px;
+  font-size: var(--font-xs);
+  color: #888;
+  text-align: right;
+}
+.bp-msg {
+  font-size: var(--font-xs);
+  color: #888;
+}
+.bp-cancel-item {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  color: #fff;
+  background: var(--danger);
+  font-size: var(--font-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+
+
+
+
+/* ---------------------------------------------------------------------------
+   11. 单视频下载进度（app.rs 内的进度块）
+   ------------------------------------------------------------------------ */
+.dl-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.dl-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--success);
+}
+.dl-meta {
+  display: flex;
+  gap: var(--space-3);
+  font-size: var(--font-sm);
+  color: #888;
+  align-items: center;
+}
+.dl-eta {
+  color: var(--accent);
+  font-weight: 600;
+}
+.dl-track {
+  height: 12px;
+  background: #e8e8e8;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.dl-fill {
+  height: 100%;
+  max-width: 100%;
+  background: linear-gradient(135deg, #34a853 0%, #2ecc71 100%);
+  border-radius: 6px;
+  transition: width 0.3s ease;
+}
+.dl-size {
+  font-size: var(--font-sm);
+  color: #888;
+  margin-top: var(--space-2);
+}
+.dl-cancel-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}

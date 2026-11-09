@@ -27,7 +27,6 @@ use super::store::{
     add_completed_download, get_history_items, persist_theme, reload_config, send_notification,
 };
 use super::theme::AppTheme;
-use super::theme::TEXT_MUTED;
 use super::types::{
     AppState, BatchItemState, BatchState, CourseCollectionState, CourseItemDisplay, ErrorDisplay,
     VideoInfoDisplay,
@@ -62,6 +61,57 @@ pub(super) fn AppComponent() -> Element {
         match std::env::var("XVD_GUI_VIEW").unwrap_or_default().as_str() {
             "settings" => st.write().show_settings = true,
             "history" => st.write().show_history = true,
+            "video" => {
+                let mut vi = video_info;
+                vi.set(VideoInfoDisplay {
+                    url: "https://example.com/demo".to_string(),
+                    title: "演示视频 · 逆向工具链总览（第 3 讲）".to_string(),
+                    uploader: "谦让和平".to_string(),
+                    duration: "12:34".to_string(),
+                    selected: true,
+                    ..Default::default()
+                });
+                st.write().has_video_info = true;
+            }
+            "batch" => {
+                let mk = |t: &str, u: &str| VideoInfoDisplay {
+                    title: t.to_string(),
+                    uploader: u.to_string(),
+                    duration: "08:20".to_string(),
+                    selected: true,
+                    ..Default::default()
+                };
+                {
+                    let mut cc = st.write();
+                    cc.batch_video_state.items = vec![
+                        mk("演示批量 · 第一讲 环境搭建", "谦让和平"),
+                        mk("演示批量 · 第二讲 抓包与协议", "谦让和平"),
+                    ];
+                    cc.batch_video_state.visible = true;
+                    cc.batch_state.items = vec![
+                        BatchItemState {
+                            status: "downloading".to_string(),
+                            progress: 0.37,
+                            speed: "5.10 MiB/s".to_string(),
+                            visible: true,
+                            speed_arc: None,
+                            cancel_flag: None,
+                        },
+                        BatchItemState {
+                            status: "pending".to_string(),
+                            progress: 0.0,
+                            speed: String::new(),
+                            visible: true,
+                            speed_arc: None,
+                            cancel_flag: None,
+                        },
+                    ];
+                    cc.batch_state.visible = true;
+                    cc.batch_state.progress = 0.18;
+                    cc.batch_state.status = "演示：2 个视频，1 个下载中".to_string();
+                    cc.batch_state.aggregate_speed = "5.10 MiB/s".to_string();
+                }
+            }
             "course" => {
                 let demo = |index: u32, title: &str, status: &str| {
                     let mut it = CourseItemDisplay {
@@ -238,13 +288,16 @@ pub(super) fn AppComponent() -> Element {
         course_action.call(url);
     };
 
+    let theme_vars = state.read().theme.css_vars();
     rsx! {
         // 样式层：CSS 经 include_str! 编进二进制，用 <style> 注入。
         // 不走 asset!() —— 那条路要 dx CLI 做哈希重写，本项目构建是 cargo build。
         style { dangerous_inner_html: include_str!("../../assets/app.css") }
         div {
+            // 主题变量走内联 style：根节点的 class/data-theme 属性在 Dioxus 0.7.9
+            // 桌面端只在首帧求值，换主题不刷新（见 theme.rs::css_vars 注释）。
             class: "app",
-            "data-theme": "{state.read().theme.css_name()}",
+            style: "{theme_vars}",
             div {
                 class: "header-card",
                 div {
@@ -577,38 +630,39 @@ pub(super) fn AppComponent() -> Element {
                 WhiteCard {
                     shadow: CardShadow::Elevated,
                     div {
-                        style: "display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;",
+                        class: "dl-header",
                         div {
-                            style: "font-size: 15px; font-weight: 600; color: {state.read().theme.color_success()};",
+                            class: "dl-title",
                             "📥 下载中... {(progress_signal.cloned() * 100.0).round() as i32}%"
                         }
                         div {
-                            style: "display: flex; gap: 12px; font-size: 12px; color: {TEXT_MUTED}; align-items: center;",
+                            class: "dl-meta",
                             span { "⚡ {speed_signal.cloned()}" }
                             if !eta_signal.cloned().is_empty() {
                                 span {
-                                    style: "color: {state.read().theme.color_accent()}; font-weight: 600;",
+                                    class: "dl-eta",
                                     "⏱️ ETA {eta_signal.cloned()}"
                                 }
                             }
                         }
                     }
                     div {
-                        style: "height: 12px; background: #e8e8e8; border-radius: 6px; overflow: hidden;",
+                        class: "dl-track",
                         div {
-                            style: "height: 100%; width: {progress_signal.cloned() * 100.0}%; background: {state.read().theme.progress_gradient_success()}; border-radius: 6px; transition: width 0.3s ease;",
+                            class: "dl-fill",
+                            style: "width: {progress_signal.cloned() * 100.0}%;",
                         }
                     }
                     if !size_signal.cloned().is_empty() {
                         div {
-                            style: "font-size: 12px; color: {TEXT_MUTED}; margin-top: 8px;",
+                            class: "dl-size",
                             "📦 大小: {size_signal.cloned()}"
                         }
                     }
                     // 取消按钮（仅在 cancel_flag 存在时显示）
                     if state.read().cancel_flag.is_some() {
                         div {
-                            style: "display: flex; justify-content: flex-end; margin-top: 10px;",
+                            class: "dl-cancel-row",
                             DestructivePillButton {
                                 onclick: move |_| {
                                     if let Some(flag) = state.read().cancel_flag.clone() {

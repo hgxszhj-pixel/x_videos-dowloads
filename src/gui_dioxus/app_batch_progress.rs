@@ -9,7 +9,6 @@ use std::sync::atomic::Ordering;
 use dioxus::prelude::*;
 
 use super::components::{CardShadow, WhiteCard};
-use super::theme::{STYLE_BTN_ICON, STYLE_PROGRESS_TRACK, TEXT_MUTED};
 use super::types::{AppState, AppStateStoreExt, BatchItemStateStoreExt, BatchStateStoreExt};
 
 /// 批量下载进度面板
@@ -28,16 +27,16 @@ pub(super) fn BatchProgressPanel(state: Store<AppState>) -> Element {
         WhiteCard {
             shadow: CardShadow::Elevated,
             div {
-                style: "display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;",
+                class: "bp-header",
                 div {
-                    style: "display: flex; align-items: baseline; gap: 10px;",
+                    class: "bp-head-left",
                     div {
-                        style: "font-size: 16px; font-weight: 700; background: {state.read().theme.gradient()}; -webkit-background-clip: text; -webkit-text-fill-color: transparent;",
+                        class: "bp-title",
                         "📚 批量下载 - {(state.read().batch_state.progress * 100.0).round() as i32}%"
                     }
                     // P3:聚合下载速度 (poller.rs:130 已写 batch_state.aggregate_speed)
                     div {
-                        style: "font-size: 12px; color: {TEXT_MUTED}; font-weight: 500;",
+                        class: "bp-count",
                         "⚡ {state.read().batch_state.aggregate_speed}"
                     }
                 }
@@ -54,18 +53,19 @@ pub(super) fn BatchProgressPanel(state: Store<AppState>) -> Element {
                         // 同步 canonical flag 让 poller 退出
                         state.write().is_downloading = false;
                     },
-                    style: "{state.read().theme.btn_danger(\"6px 14px\", \"8px\", \"12px\")}",
+                    class: "bp-cancel",
                     "⏹️ 取消"
                 }
             }
             div {
-                style: "height: 10px; {STYLE_PROGRESS_TRACK} margin-top: 8px;",
+                class: "bp-track",
                 div {
-                    style: "height: 100%; width: {state.read().batch_state.progress * 100.0}%; background: {state.read().theme.gradient()}; border-radius: 5px; transition: width 0.3s ease;",
+                    class: "bp-fill",
+                    style: "width: {state.read().batch_state.progress * 100.0}%;",
                 }
             }
             div {
-                style: "font-size: 12px; color: {TEXT_MUTED}; margin-top: 6px;",
+                class: "bp-hint",
                 "{state.read().batch_state.status}"
             }
             // 各视频进度列表
@@ -75,7 +75,7 @@ pub(super) fn BatchProgressPanel(state: Store<AppState>) -> Element {
             //
             // 注:rsx! for body 不允许 `let` 绑定,每个属性位置直接构造 sub-store (.clone().index(idx))。
             div {
-                style: "display: flex; flex-direction: column; gap: 10px; margin-top: 16px;",
+                class: "bp-list",
                 for idx in 0..items_store.len() {
                     // 字段访问器返回 `Store<T>`(sub-store),调用 `()` 才能拿到 T 值。
                     // `Store<T>` 实现了 `Deref<Target = dyn Fn() -> T>`,所以 `store()()` → T。
@@ -84,24 +84,25 @@ pub(super) fn BatchProgressPanel(state: Store<AppState>) -> Element {
                     // 注:Store 实现了 Copy,不需要 .clone() —— `index(idx)` 拿快照即可。
                     if items_store.index(idx).visible()() {
                         div {
-                            style: "display: flex; align-items: center; gap: 12px; padding: 12px; background: #f8f9fa; border-radius: 10px; transition: all 0.3s ease;",
+                            class: "bp-row",
                             div {
-                                style: "height: 10px; {STYLE_PROGRESS_TRACK} flex: 1;",
+                                class: "bp-row-track",
                                 div {
-                                    style: "height: 100%; width: {items_store.index(idx).progress()() * 100.0}%; background: {state.read().theme.gradient()}; border-radius: 5px; transition: width 0.3s ease;",
+                                    class: "bp-fill",
+                                    style: "width: {items_store.index(idx).progress()() * 100.0}%;",
                                 }
                             }
                             div {
-                                style: "width: 45px; font-size: 12px; font-weight: 600; color: {state.read().theme.color_accent()}; text-align: right;",
+                                class: "bp-pct",
                                 "{(items_store.index(idx).progress()() * 100.0).round() as i32}%"
                             }
                             // P3-3:显示下载速度 (poller.rs:130 已写 item.speed)
                             div {
-                                style: "width: 70px; font-size: 11px; color: {TEXT_MUTED}; text-align: right;",
+                                class: "bp-status",
                                 "{items_store.index(idx).speed()}"
                             }
                             div {
-                                style: "font-size: 11px; color: {TEXT_MUTED};",
+                                class: "bp-msg",
                                 "{items_store.index(idx).status()}"
                             }
                             // 单项取消按钮（仅 pending/downloading 时显示）
@@ -120,7 +121,7 @@ pub(super) fn BatchProgressPanel(state: Store<AppState>) -> Element {
                                             it.status = "cancelled".to_string();
                                         }
                                     },
-                                    style: "{STYLE_BTN_ICON} width: 24px; height: 24px; background: {state.read().theme.color_danger()}; font-size: 12px; display: flex; align-items: center; justify-content: center; padding: 0;",
+                                    class: "bp-cancel-item",
                                     "✕"
                                 }
                             }

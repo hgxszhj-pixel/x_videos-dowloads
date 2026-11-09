@@ -11,7 +11,6 @@ use dioxus::prelude::*;
 use super::components::{
     BrowseButton, CardShadow, CloseButton, SettingsNumberInput, SettingsTextInput, WhiteCard,
 };
-use super::theme::{BG_SUBTLE, TEXT_PRIMARY, TEXT_SECONDARY};
 use super::types::{AppState, ErrorDisplay};
 use crate::config::AppConfig;
 
@@ -22,9 +21,9 @@ pub(super) fn SettingsPanel(state: Store<AppState>) -> Element {
         WhiteCard {
             shadow: CardShadow::Elevated,
             div {
-                style: "display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;",
+                class: "set-header",
                 div {
-                    style: "font-size: 18px; font-weight: 700; color: {TEXT_PRIMARY};",
+                    class: "set-title",
                     "⚙️ 设置"
                 }
                 CloseButton {
@@ -32,9 +31,9 @@ pub(super) fn SettingsPanel(state: Store<AppState>) -> Element {
                 }
             }
             // 输出目录
-            div { style: "margin-bottom: 14px;",
-                div { style: "font-size: 13px; color: {TEXT_SECONDARY}; margin-bottom: 4px; font-weight: 600;", "📁 输出目录" }
-                div { style: "display: flex; gap: 6px;",
+            div { class: "set-field",
+                div { class: "set-label", "📁 输出目录" }
+                div { class: "set-row",
                     SettingsTextInput {
                         value: state.read().settings_output_dir.clone(),
                         on_input: move |evt: dioxus::events::FormEvent| { state.write().settings_output_dir = evt.value(); },
@@ -50,8 +49,8 @@ pub(super) fn SettingsPanel(state: Store<AppState>) -> Element {
                 }
             }
             // ms_token
-            div { style: "margin-bottom: 14px;",
-                div { style: "font-size: 13px; color: {TEXT_SECONDARY}; margin-bottom: 4px; font-weight: 600;", "🔑 抖音/TikTok msToken" }
+            div { class: "set-field",
+                div { class: "set-label", "🔑 抖音/TikTok msToken" }
                 SettingsTextInput {
                     value: state.read().settings_ms_token.clone(),
                     on_input: move |evt: dioxus::events::FormEvent| { state.write().settings_ms_token = evt.value(); },
@@ -59,9 +58,9 @@ pub(super) fn SettingsPanel(state: Store<AppState>) -> Element {
                 }
             }
             // Cookie 文件
-            div { style: "margin-bottom: 14px;",
-                div { style: "font-size: 13px; color: {TEXT_SECONDARY}; margin-bottom: 4px; font-weight: 600;", "🍪 Cookie 文件（可选）" }
-                div { style: "display: flex; gap: 6px;",
+            div { class: "set-field",
+                div { class: "set-label", "🍪 Cookie 文件（可选）" }
+                div { class: "set-row",
                     SettingsTextInput {
                         value: state.read().settings_cookie_file.clone(),
                         on_input: move |evt: dioxus::events::FormEvent| { state.write().settings_cookie_file = evt.value(); },
@@ -77,8 +76,8 @@ pub(super) fn SettingsPanel(state: Store<AppState>) -> Element {
                 }
             }
             // 并发数
-            div { style: "margin-bottom: 18px;",
-                div { style: "font-size: 13px; color: {TEXT_SECONDARY}; margin-bottom: 4px; font-weight: 600;", "⚡ 并发下载数（1-16）" }
+            div { class: "set-field set-field--last",
+                div { class: "set-label", "⚡ 并发下载数（1-16）" }
                 SettingsNumberInput {
                     value: state.read().settings_concurrent,
                     min: 1,
@@ -87,10 +86,10 @@ pub(super) fn SettingsPanel(state: Store<AppState>) -> Element {
                 }
             }
             // 按钮行
-            div { style: "display: flex; justify-content: flex-end; gap: 8px;",
+            div { class: "set-actions",
                 button {
                     onclick: move |_| { state.write().show_settings = false; },
-                    style: "padding: 8px 16px; background: {BG_SUBTLE}; color: {TEXT_SECONDARY}; border: none; border-radius: 8px; font-size: 13px; cursor: pointer;",
+                    class: "set-btn-cancel",
                     "取消"
                 }
                 button {
@@ -135,7 +134,7 @@ pub(super) fn SettingsPanel(state: Store<AppState>) -> Element {
                             }
                         }
                     },
-                    style: "{state.read().theme.btn_solid(state.read().theme.color_success(), \"8px 16px\", \"8px\", \"13px\")}",
+                    class: "set-btn-save",
                     "💾 保存"
                 }
             }

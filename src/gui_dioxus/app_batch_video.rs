@@ -14,7 +14,6 @@ use dioxus::prelude::*;
 use super::components::{CardShadow, WhiteCard};
 use super::handlers::batch_download_impl;
 use super::poller::PollMsg;
-use super::theme::{TEXT_MUTED, TEXT_PRIMARY};
 use super::types::{
     AppState, AppStateStoreExt, BatchItemState, BatchState, BatchVideoStateStoreExt,
     VideoInfoDisplayStoreExt,
@@ -58,16 +57,16 @@ pub(super) fn BatchVideoPanel(state: Store<AppState>, poller: Coroutine<PollMsg>
         WhiteCard {
             shadow: CardShadow::Soft,
             div {
-                style: "display: flex; align-items: center; gap: 10px; margin-bottom: 14px;",
-                div { style: "font-size: 24px;", "📋" }
+                class: "bv-header",
+                div { class: "bv-icon", "📋" }
                 div {
-                    style: "font-size: 16px; font-weight: 700; background: {state.read().theme.gradient()}; -webkit-background-clip: text; -webkit-text-fill-color: transparent;",
+                    class: "bv-title",
                     "批量视频列表 (已选 {state.read().batch_video_state.items.iter().filter(|i| i.selected).count()} / 共 {state.read().batch_video_state.items.len()})"
                 }
             }
             // 全选 / 全不选 (镜像 app_course_pool.rs:213-232)
             div {
-                style: "display: flex; gap: 12px; margin-bottom: 10px; align-items: center;",
+                class: "bv-toolbar",
                 button {
                     onclick: move |_| {
                         let mut s = state.write();
@@ -75,7 +74,7 @@ pub(super) fn BatchVideoPanel(state: Store<AppState>, poller: Coroutine<PollMsg>
                             item.selected = true;
                         }
                     },
-                    style: "padding: 6px 14px; background: {state.read().theme.gradient()}; color: white; border: none; border-radius: 8px; font-size: 13px;",
+                    class: "cp-btn cp-btn--primary",
                     "全选"
                 }
                 button {
@@ -85,19 +84,19 @@ pub(super) fn BatchVideoPanel(state: Store<AppState>, poller: Coroutine<PollMsg>
                             item.selected = false;
                         }
                     },
-                    style: "padding: 6px 14px; background: #f5f5f5; color: #444; border: none; border-radius: 8px; font-size: 13px;",
+                    class: "cp-btn cp-btn--muted",
                     "全不选"
                 }
             }
             div {
-                style: "display: flex; flex-direction: column; gap: 10px; max-height: 320px; overflow-y: auto; padding-right: 4px;",
+                class: "bv-list",
                 // `items_store.index(idx).field()` per-item reactive 订阅,
                 // 与 course_pool / batch_progress 模式一致。当前列表只读,
                 // 这个改动主要是防御性 — 防止未来加交互时翻车。
                 for idx in 0..items_store.len() {
                     div {
                         key: "{idx}",
-                        style: "{state.read().theme.bg_card_white()} padding: 14px; transition: all 0.3s ease;",
+                        class: "bv-item",
                         // per-item checkbox (镜像 app_course_pool.rs:279-288)
                         input {
                             r#type: "checkbox",
@@ -110,18 +109,18 @@ pub(super) fn BatchVideoPanel(state: Store<AppState>, poller: Coroutine<PollMsg>
                             },
                         }
                         div {
-                            style: "display: flex; align-items: center; gap: 10px; margin-bottom: 8px;",
+                            class: "bv-item-head",
                             div {
-                                style: "width: 26px; height: 26px; background: {state.read().theme.gradient()}; border-radius: 50%; text-align: center; line-height: 26px; font-size: 12px; color: white; font-weight: 700;",
+                                class: "bv-num",
                                 "{idx + 1}"
                             }
                             div {
-                                style: "font-size: 14px; font-weight: 600; color: {TEXT_PRIMARY}; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;",
+                                class: "bv-name",
                                 "{items_store.index(idx).title()}"
                             }
                         }
                         div {
-                            style: "font-size: 11px; color: {TEXT_MUTED}; padding-left: 36px;",
+                            class: "bv-meta",
                             "👤 {items_store.index(idx).uploader()}  |  ⏱️ {items_store.index(idx).duration()}  |  📁 {items_store.index(idx).formats().len()} 种画质"
                         }
                     }
@@ -130,7 +129,7 @@ pub(super) fn BatchVideoPanel(state: Store<AppState>, poller: Coroutine<PollMsg>
         }
         // 批量下载按钮
         div {
-            style: "display: flex; gap: 12px; margin-top: 16px;",
+            class: "bv-actions",
             button {
                 // P3-2:下载中禁用启动按钮;另加 0 选中守卫 (镜像 app_course_pool.rs:334,341)
                 disabled: button_disabled,
@@ -208,14 +207,14 @@ pub(super) fn BatchVideoPanel(state: Store<AppState>, poller: Coroutine<PollMsg>
                         }
                     });
                 },
-                style: "{state.read().theme.btn_success(\"14px\", \"12px\", \"15px\")} flex: 1;",
+                class: "bv-btn bv-btn--start",
                 "{button_label}"
             }
             button {
                 onclick: move |_| {
                     state.write().batch_video_state.visible = false;
                 },
-                style: "{state.read().theme.btn_danger(\"14px\", \"12px\", \"15px\")} flex: 1;",
+                class: "bv-btn bv-btn--cancel",
                 "⏹️ 取消"
             }
         }
