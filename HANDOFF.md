@@ -23,7 +23,6 @@
 ## Sessions 索引 (最近 → 更早)
 
 每条链接到完整 session 文件。本索引只保留**最近 26 条**,全部 51 个文件在 `docs/handoff/sessions/` 里按日期命名 —— 全量清单交给目录本身,不在这里再抄一份。
-
 - 2026-11-09 — [GUI 布局重构:A 样式层化(134→6 内联)+ B-2 Office 式外壳(Tab/File 页/状态栏),修 3 个真 bug](docs/handoff/sessions/2026-11-09-GUI-布局重构-A-样式层化-+-B-2-外壳.md)
 - 2026-11-08 — [EGM 评审实跑:评审质量实测(已知答案测试,召回 10/10 · 0 误报 · 扇出 14 · ≈44 万 token)](docs/handoff/sessions/2026-11-08-EGM-评审实跑-+-评审质量实测.md)
 - 2026-11-08 — [EGM 评估 + 安装(零上下文隔离评审,510–1185 token/session,无 hooks/MCP)](docs/handoff/sessions/2026-11-08-EGM-安装-+-零上下文隔离评审.md)
@@ -40,17 +39,9 @@
 - 2026-10-29 — [内网共用 + isOrd 自我递归 + 复习装载/失效卡 + ffd 免费资源工具](docs/handoff/sessions/2026-10-29-lan-+-isord-递归-+-复习装载-+-ffd-工具.md)
 - 2026-10-28 — [可验证演化体系接上每日自检 + 收编页「题库已有」判定(待收编 201→23)](docs/handoff/sessions/2026-10-28-soul-evolve-gate-+-harvest-bank-hit-+-daily-cron.md)
 - 2026-10-27 — [头条视频《Claude Code 18 个用法》→ 本机提示词层对照审计 + rules/ 体积实测(Δ≈9.1k token/session)](docs/handoff/sessions/2026-10-27-toutiao-video-cc-18-uses.md)
-- 2026-10-27 — [skill 侧对称 trim + 判据层落地(119→32 保留 + 88 归档,Δ1145 token/session)](docs/handoff/sessions/2026-10-27-skill-trim-criteria-layer.md)
-- 2026-10-04 — [moscan 模块 25/26/27：卸载面板 + guard 根因(两个 HOME 来源) + 复制卸载命令 + Paragon/OrbStack 残留判定](docs/handoff/sessions/2026-10-04-moscan-模块-25-26-27-卸载面板-+-guard-根因-+-复制卸载命令-+-Paragon-残留判定.md)
-- 2026-10-04 — [audit 4 处 false alarm 闭环 (C1/C2/C3/H1) + H3 green tier partial 4 文件 pure-fn 测试](docs/handoff/sessions/2026-10-04-audit-4-处-false-alarm-闭环-C1-C2-C3-H1-+-H3-green-tier-p.md)
-- 2026-10-04 — [CLI flag 完整清单落档 M4 closure (25 个 flag 按 6 类分组)](docs/handoff/sessions/2026-10-04-cli-flag-清单-落档-M4-closure.md)
-- 2026-10-03 — [HANDOFF.md 拆分 + size-guard hook + 13 Rules + TDD 升档 + agent 输出上限](docs/handoff/sessions/2026-10-03-handoff-md-split-+-handoff-size-guard-hook-+-instincts-13-rules-+-TDD-升档-+-agent-输出上限.md)
-- 2026-09-30 — [x.com 直链下载策略修复 + 单段跳过合并](docs/handoff/sessions/2026-09-30-x-video-downloader-x.com-直链下载策略修复-+-单段跳过合并-Rust-下载.md)
-- 2026-09-29 — [orca-video EP8 教程片方案 #1 并行 clip 渲染](docs/handoff/sessions/2026-09-29-orca-video-EP8-教程片-方案-#1-并行-clip-渲染-ProcessPoolExe.md)
-- 2026-09-26 — [orca-video 教程片 v3 字幕丢字修复](docs/handoff/sessions/2026-09-26-orca-video-教程片-字幕时间轴丢字修复-+-v3-全量重渲.md)
-- 2026-09-26 — [exam-lookup 代码审计修复 B1–B12 + 源码入 git](docs/handoff/sessions/2026-09-26-exam-lookup-代码审计修复-B1–B12-+-源码纳入-git-基线.md)
-- 2026-09-25 — [orca-linear skill 接入 (pnpx install + orca CLI verify)](docs/handoff/sessions/2026-09-25-orca-linear-skill-接入-pnpx-install-+-orca-CLI-verif.md)
-- 2026-09-22 — [exam-lookup 保密教育真题落库 + 依据配到条级](docs/handoff/sessions/2026-09-22-exam-lookup-保密教育真题落库-+-依据配到-条-+-电信侧首开条款依据-+-生成题升级.md)
+
+- 更早 2 条见 `docs/handoff/sessions/` 目录（按日期命名）
+
 ## Sessions Archive
 
 完整 session 文件按日期命名在 [`docs/handoff/sessions/`](docs/handoff/sessions/)。
@@ -61,17 +52,23 @@
 
 > SKILL.state 风格:每条 state slot 显式 owner/blocker/next/touched;history 见 `docs/handoff/sessions/`。新增条目用 `<verb-noun-action>` 标题,2 行内完成。
 
-- **EGM 插件适配器路径未实测** — owner: 用户 · blocker: plugin 的 skill/agent 列表在**会话启动时**生成 ⇒ 本轮实跑会话早于安装,`/egm:egm-review` 报 `Unknown skill`,走的是 SKILL.md 记载的 fallback(手工执行 + `general-purpose` 读人格文件)⇒ **验证的是「方法」不是「插件适配器」**(`omitClaudeMd: true` 本轮未被走到) · next: **新开一个 session**(安装之后)拿一份**小**设计文档跑原生 `/egm:egm-review`,验 3 件事:①8+ reviewer 扇出真的发生 ②产物落 `.dev/docs/` ③reviewer 确实看不到 CLAUDE.md(隔离生效) · touched: 2026-11-08
-- **airgorah macOS 移植两条收尾验证** — owner: 用户 · blocker: 各需用户一次动作(Cmd-Q 优雅退出 / 以普通用户启动 GUI 并在系统对话框输密码) · next: ① 退出窗口验 agent 靠 socket EOF 自清;② 普通用户起 GUI 点网卡验 osascript 提权分支 · touched: 2026-10-16
-- **exam-lookup 待收编 8 条 / 复习 368 张到期** — owner: 用户 · blocker: 待收编里 16 条缺题面(清单已出,需卷面/教材);复习 382 张今天到期 368 —— 一天复习不完 · next: 复习按库 + 10 道分批;待收编先点有选项的 · touched: 2026-10-29
-- **Toutiaohao 9 AM launchd 自跑首验** — owner: launchd · blocker: 无人值守,失败仅 exit 1 日志,无桌面通知 · next: 明天 9 AM 后 `tail -F ~/Horizon/logs/toutiao-cron.log` 验 exit 0 + 跳 `/graphic/articles`;失败 → 重 `~/Horizon/.venv/bin/python scripts/toutiao_login.py` 刷 session · touched: 2026-10-16
-- **sk-cp- API key rotate (2026-10-16 session 泄露 3x)** — owner: 用户 · blocker: 安全 item,session 末尾必做;SHA-256 20bc7c53e2ce06cb95fa103d4bbcbb3eb81421a5abb08b304cb9da5e459c25e7;备份 `~/Horizon/.env.bak-20261016-leaked` chmod 600 · next: 去 minimax 控制台 → 失效旧 key → 写新 key 到 `~/Horizon/.env` → smoke 一次 publish 验 · touched: 2026-10-16
-- **真实课程端到端复测** — owner: 用户 · blocker: 需已登录的 ego-lite profile + 一门真实课程 · next: 跑一次批量下载,读 trace 里 `resolver_try_done` 的**真实**耗时,对照本轮估算(0.5–0.8s/课节)确认提速幅度;顺带验 `backend` 字段(API 命中多少 / Drission fallback 多少) · touched: 2026-10-30
-- **perf 基线要重锁** — owner: 引擎 · blocker: 埋点换了两次(`resolver_try` → marker + 真实耗时的 `resolver_try_done`;本轮又加 3 个 `hls_*_done` 进 stall 白名单),`stall_count` 口径变 ⇒ `TRACE_SCHEMA_VERSION` 已 2→**3** · next: `bash scripts/install_perf_baseline.sh` **在 v3 埋点下**重锁;**baseline 与 current 必须来自同一套埋点版本**,否则版本对不上 ⇒ exit 3 拒绝出判决(这条现在由机器强制) · touched: 2026-10-30
-- **Stop hook 要认退出码 3/4** — owner: 用户(全局配置)· blocker: 改 `~/.claude/hooks/stop-trace-eval.sh` 被 auto mode 分类器以「自我修改」拒绝(本轮试了 2 次都被拒) · next: hook 现在 `|| true` 吞掉退出码 + 只 grep `❌` ⇒ rc=3(版本不兼容,需重锁基线)与 rc=4(current 无 session,未出判决)**都静默**;需加 `EVAL_RC=$?` + `if [ "$EVAL_RC" -eq 3 ]` 分支(与 rc=2「真退化」区分开) · touched: 2026-10-30
-- **moscan 卸载两条** — owner: 用户 · blocker: 厂商脚本须 handoff + macOS 辅助功能权限未开 · next: 跑 Paragon/OrbStack/搜狗 qlgenerator 卸载脚本(备份包 `~/Desktop`);系统设置 → 隐私与安全 → 辅助功能 → 允许 moscan 后跑端到端 · touched: 2026-10-04
-- **H3 green tier 剩 6 IO-bound 文件 + planner agent tier 化** — owner: 引擎 · blocker: mock 成本高 / 待规划 · next: 等集成测试框架或抽 pure-fn 分支;下轮开 `/plan` 命令给方案 · touched: 2026-10-04
-- **3 hooks 观察期 (PreCompact mini-handoff / Stop subagent-rate / commit-msg memory-prompt)** — owner: 主对话 · blocker: 需 1-2 周 session 数据判误报率 · next: 监控 SUBAGENT_MIN_THRESHOLD=10 误报/漏报;memory_prompt INSIGHT_SIGNALS 触发率;PreCompact 在 HANDOFF.md 不存在时退化行为 · touched: 2026-10-12
+**本仓**
+
+- **真实课程端到端复测** — owner: 用户 · blocker: 需已登录的 ego-lite profile + 一门真实课程 · next: 跑一次批量下载,读 trace 里 `resolver_try_done` 的**真实**耗时,对照估算(0.5–0.8s/课节)确认提速幅度;顺带验 `backend` 字段(API 命中 / Drission fallback 各多少) · touched: 2026-10-30
+- **perf 基线要重锁** — owner: 引擎 · blocker: 埋点换过两次(`resolver_try` → marker+真实耗时;后又加 3 个 `hls_*_done` 进 stall 白名单),`stall_count` 口径变 ⇒ `TRACE_SCHEMA_VERSION` 已是 **3** · **实证 2026-11-09**:`~/.local/share/x_videos-dowloads-trace/baseline-2026-10-12/*.ndjson` 里**没有 `schema_version` 字段** ⇒ 仍是 v2 口径,**确认未重锁**;`no-session/` 有 11-09 的数据可用 · next: `bash scripts/install_perf_baseline.sh` 在 v3 埋点下重锁;**baseline 与 current 必须同一套埋点版本**,否则 exit 3 拒绝出判决(机器强制) · touched: 2026-11-09
+- **Stop hook 要认退出码 3/4** — owner: 用户(全局配置)· blocker: 改 `~/.claude/hooks/stop-trace-eval.sh` 被 auto mode 分类器以「自我修改」拒绝(试了 2 次都被拒) · next: hook 现在 `|| true` 吞退出码且只 grep `❌` ⇒ rc=3(版本不兼容需重锁基线)与 rc=4(current 无 session)都静默;需加 `EVAL_RC=$?` + `-eq 3` 分支 · touched: 2026-10-30
+- **EGM 插件适配器路径未实测** — owner: 用户 · blocker: plugin 的 skill/agent 列表在**会话启动时**生成,实跑会话早于安装 ⇒ `/egm:egm-review` 报 `Unknown skill`,走的是 fallback ⇒ 验的是「方法」不是「适配器」· next: **新开 session** 拿一份小设计文档跑原生 `/egm:egm-review`,验 ①8+ reviewer 扇出 ②产物落 `.dev/docs/` ③reviewer 看不到 CLAUDE.md · touched: 2026-11-08
+
+**跨项目 / 环境（冷却 >14d，动一次要你点头）**
+
+> 以下是别的项目或全局配置的尾巴,挂在这里免得丢,但不算本仓待办。要删哪条说一声。
+- **sk-cp- API key rotate**（安全,优先处理）— owner: 用户 · blocker: 需你去 minimax 控制台失效旧 key(我不能碰 key) · next: minimax 控制台失效旧 key → 写新 key 到 `~/Horizon/.env` → smoke 一次 publish;旧 key SHA-256 `20bc7c53…`,备份 `~/Horizon/.env.bak-20261016-leaked`(chmod 600) · touched: 2026-10-16
+- **airgorah macOS 移植两条收尾** — owner: 用户 · blocker: 各需用户一次动作(Cmd-Q 优雅退出 / 普通用户起 GUI 在系统对话框输密码) · next: ①退出窗口验 agent 靠 socket EOF 自清 ②普通用户起 GUI 点网卡验 osascript 提权分支 · touched: 2026-10-16
+- **Toutiaohao 9AM launchd 首验** — owner: launchd · blocker: 无人值守,失败只有 exit 1 日志、无桌面通知 · next: `tail -F ~/Horizon/logs/toutiao-cron.log` 看 exit 0;失败则重跑 `scripts/toutiao_login.py` 刷 session · touched: 2026-10-16
+- **exam-lookup 待收编 + 复习队列** — owner: 用户 · blocker: 16 条缺题面(要卷面/教材);复习 368 张一天做不完 · next: 复习按库 + 10 道分批;待收编先点有选项的(16 条缺题面等卷面/教材) · 注:题库索引 `qb.sqlite3` 已于 2026-11-09 07:20 重建,`q` 表 **1573** 题 · touched: 2026-11-09
+- **moscan 卸载两条** — owner: 用户 · blocker: 厂商脚本要 handoff + macOS 辅助功能权限未开 · next: 跑 Paragon/OrbStack/搜狗 qlgenerator 卸载脚本;系统设置 → 辅助功能放行 moscan 后跑端到端 · touched: 2026-10-04
+- **H3 green tier 剩 6 IO-bound 文件 + planner tier 化** — owner: 引擎 · blocker: mock 成本高,待规划 · next: 等集成测试框架或抽 pure-fn 分支 · touched: 2026-10-04
+- **3 hooks 观察期** — owner: 主对话 · blocker: 需 1–2 周 session 数据判误报率(期限已到,待你点头转常态) · next: 观察期(2026-10-12 起 1–2 周)已过,若没见误报可转常态并删本条 · touched: 2026-10-12
 
 ## Open Loops — Blocked / Waiting (被外部卡住)
 
@@ -83,9 +80,7 @@
 ## Just Closed (last 10 sessions) — 详情见 sessions/
 
 > 关闭动作 (A5 工作流):把"为什么 close"一段写进 `docs/handoff/sessions/YYYY-MM-DD-<topic>.md`,此处只引用 path。reason 字段给一行摘要,ref 给完整 trajectory 链接。L3 防御:无 reason 不可审计决策;无 ref 不可追溯上下文。
-
 - **EGM 评审实跑:评审质量实测(已知答案测试)** (2026-11-08) — reason: 用户「真跑过一次 /egm:egm-review —— 评审质量」⇒ 不是主观读评审,是造一份 **82 行设计文档 + 埋 10 个缺陷 + 藏答案键** 做**已知答案测试**。**结论:质量高,召回 10/10,0 误报,扇出 14 次 agent 调用(5 stage + 9 视角),≈44 万 token,最长单 stage 16.8 min** ⇒ EGM「重」得到实证。**最有价值的产出集中在信息最全的 Stage 8**(拿到前序 3 份报告做增量审计,S5/S6/S7 全没抓到):①commit `8c8711c`(2026-07-11)已删掉**同一个**自适应采样器,删因正是「反馈计数器从不更新 → 永远读 0 bps」—— 本文档提的 `AdaptivePolicy` 重犯同一根因;②`performance-improvement-plan.md:344` 已把「动态线程」判为 **Phase 5 放弃**(预期收益仅 5–10%);③成功判据**没有仪表**(`eval_trace.py` 只算 `avg_total_ms` 代理量均值,无中位数);④范围边界让功能**失效**(两处生产调用点写死 `.max_concurrent(8)`)。**我自己的答案键错了 3 处**:标成「干净探针」的 `src/core/crypto.rs` 与 `docs/perf-baseline.md` **其实都不存在**(真值 `src/hls/crypto.rs`、`scripts/install_perf_baseline.sh`),另 `concurrency_guard.rs` 本就是新增文件 ⇒ **评审者全对,我错了**。**自事故**:S9 的 egm-style 视角**全仓 grep 读到仓库树里的答案键**并主动披露(synthesizer 正确隔离而非丢弃)⇒ **评测/答案物料必须放仓库树外**;已挪到 `~/.egm-benchmark/`。另 S8 把 `eval_trace.py` 的「不出判决」退出码说成 3(实为 **4**),11 条抽查里唯一一处错。**诚实边界**:本会话 `/egm:egm-review` 报 `Unknown skill`(plugin 列表会话启动时生成)⇒ 走 SKILL.md 记载的 fallback ⇒ **验证的是「方法」不是「插件适配器」**(`omitClaudeMd: true` 本轮未被走到) · ref: `docs/handoff/sessions/2026-11-08-EGM-评审实跑-+-评审质量实测.md`
-
 - **EGM 评估 + 安装(Google Elephant-Goldfish Model)** (2026-11-08) — reason: 用户「look … elephant-goldfish-model 项目功能?」→「按照你建议执行」;我装前的建议是「值得读,别急着装 —— 先读 `architecture.md` 和 `egm-review/SKILL.md`,再决定」。读完两个文件 + `harnesses.md` 后判定**装**。**据实推翻了我自己的反对理由**:装前我把「7 skill + 10 agent ⇒ 启动成本抬升」列为主要反对项,实测 17 个文件 frontmatter = **3554 字符 ≈ 510–1185 token/session**(3.0–3.6 char/tok),对照本机 `rules/` 层 ≈**9.1k**、整个 trim 后 skill 集 ≈**1145** ⇒ **与既有 skill 集同量级,不是问题**;`plugin.json` 只有 `agents` 数组 ⇒ **无 hooks、无 MCP** ⇒ 常驻行为副作用为零;`docs/harnesses.md` 明写 Claude Code 是**一等支持 harness**(Agent/Task 工具、嵌套 subagent 3 层、`.claude-plugin/agents/` adapter 带 `omitClaudeMd: true` 做 reviewer 隔离、端到端 fixture 通过)。落地:`claude plugin marketplace add google/elephant-goldfish-model` + `claude plugin install egm@egm`(v0.1.1,user,enabled)+ 全局 `~/.claude/CLAUDE.md` 加 `EGM artifact directory: .dev/docs` + 本仓 `.gitignore` 加 `.dev/`。10 个 persona 的 frontmatter `name` 与 skill 点名调用的**完全对得上**(否则会退化成「spawn general-purpose 让它先读人格文件」)。**唯一增量**:零上下文隔离评审 + `egm-drift-report` / `egm-bootstrap`(现有 skill 栈没有)⇒ 直接命中本机已记录的痛点「CC 子任务层调用率严重不足」。**用法边界**:命令带 `/egm:` 前缀;评审重(8+ subagent 调用),日常 code review 仍用 `code-review-canonical`;**新 session 才生效**(plugin 列表在启动时生成)。**诚实边界**:**没真跑过一次 `/egm:egm-review`** ⇒ 评审质量与扇出行为未实测(→ 已由 2026-11-08「EGM 评审实跑」补上:召回 10/10 / 0 误报 / 扇出 14 / ≈44 万 token);token 数字是 frontmatter 字符换算,CC 对 description 有截断,实际大概率更低。**环境旁注**:本轮发现工作区有**另一个 session** 留下的未提交产物(craft-anything session 文件 + HANDOFF 更新),核 `~/.claude/projects/…/*.jsonl` 写入时间确认**只有本 session 在写**(那轮已停)⇒ 本轮**不代它提交** · ref: `docs/handoff/sessions/2026-11-08-EGM-安装-+-零上下文隔离评审.md`
 - **Craft Anything 实测 + 两个环境 bug** (2026-11-08) — reason: 用户贴头条文《REA之后,Rust又造了个"复刻神器"》→「直接完整实测」。先复核 6 条说法(**Star 15,778 比文章「近万」高 60%;工具 321 非 314;`rust-version 1.97` 属实;净室默认 / Codex「built, not yet run live」属实;团队确实是 Rust 重写 Photoshop(`artcraft` 39k★)/AutoCAD(`cadcraft` 7.7k★)那拨**),再跑真站点复刻(HN)。**结论:桌面级复刻真做到了,成本与时长失控**:1440 布局相似度 **0.9999** / 感知 0.9648、768 = **1.0** / 0.9485、390 = 0.9176 / **0.4098**(移动端没吃透);而 Build 阶段 **74 分钟没交回合**、**39.0 M token**(2.70 M 输入 + 35.9 M 缓存读 + 413 k 输出 / 232 条消息)、全程 `checks: []`(一个官方 Check 都没产出,第 75 分钟我手动 kill)⇒ **`--rounds` 只管轮数,管不住单回合长度**,想用必须自己套 `timeout` + 换强模型。**两个真 bug**:①本机 `~/.claude/hooks/big-file-warn.py` 用 `wc -l` 判大文件 ⇒ PNG 里随机字节凑出「975 行」被**硬阻断**,恰好掐死净室模式最核心的「看截图」(builder 只能反复缩图硬绕,白烧 10 分钟),修法 = 读前 4 KB 找 NUL 跳过二进制,**自检红绿都在**(PNG → exit 0 / `seq 1 1500` 文本 → exit 2);②`omz update` 中止根因 = `plugins/zsh-autosuggestions` 是**独立 clone**(`a411ef3`,无本地改动)撞上上游已内置同名插件,且本仓 `master` **无上游追踪** ⇒ 移出 `~/omz-untracked-backup/` + `git pull --ff-only origin master`(131 commit,`9112b53f`→`cca3bdfb`),另按用户 A 方案去重 `.zshrc`(autosuggest 在 plugins 里写两遍 + brew 又 source 一遍 ⇒ 只留 brew)。**诚实边界**:相似度是拿它自己最后一张 `mine-1440.png` 回算的,**不是**官方 Check 输出;$25 是按 Sonnet 价目**折合估算**(实跑 MiniMax-M3.1-Flash,非账单);交互/行为未测;CLI 与产物全在 `~/.hermes/cache/scratch/ca/`,未写任何全局配置 · ref: `docs/handoff/sessions/2026-11-08-craft-anything-实测-+-omz更新修复-+-bigfile-warn-二进制误判.md`
 - **分支推送 origin + Orca 回滚副本清理** (2026-11-08) — reason: 上一轮收编完 exam-lookup 后剩两件待决 —— ①本仓分支未推远端 ②`~/Downloads/Orca-1.4.250.app.bak` 739 MB 回滚副本。**①推送**:先查 `git remote -v` ⇒ `origin` 就是用户自己的 `hgxszhj-pixel/x_videos-dowloads`,**不需要 fork**(与 Tendedero 不同仓,别照抄那次的 fork 流程);49 commit / 0 behind ⇒ 纯 fast-forward。**首次推送失败**:`RPC 失败。curl 28 Operation too slow。Less than 1000 bytes/sec transferred the last 30 seconds` —— 复算 pack 只有 **743 KB**,不是体积问题是链路低速中断(与 release 资产 504 同源);加 `http.lowSpeedLimit=0 / http.lowSpeedTime=999999 / http.postBuffer=524288000` 后一次过,远端 ref = 本地 HEAD `1b9b923`。**自事故**:第一次跑 `git push ... | tail -20` 打出 `Everything up-to-date` 且 **exit 0**,差点当成推送成功 —— 那 exit code 是 `tail` 的,git 早已 fatal;**验证远端状态必须读 `git ls-remote` 的实际 ref,不能信 exit code**(与「验证脚本自己假绿灯」同族)。另:本仓 `core.hooksPath` = 仓内 `.git/hooks`(无 pre-push)⇒ 全局那个报「Can't find lefthook」的脚本**不生效**,不用绕。**②清理**:先验 Orca 1.4.253 健康(进程在跑 + `codesign -v --deep` 通过 + `spctl` 显示 Notarized Developer ID)⇒ 删 `~/Downloads/Orca-1.4.250.app.bak` 回收 **739 MB**。**诚实边界**:本仓 `origin/main` = `ebdb784`,本地 `main` = `9dd6899`,两者不同步;**PR 目标仍是 `main`,开 PR 需要用户点头**(没做) · ref: `docs/handoff/sessions/2026-11-08-分支推送-+-Orca-备份清理.md`
