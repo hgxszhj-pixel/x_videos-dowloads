@@ -42,6 +42,40 @@ fn platform_label(p: &str) -> &'static str {
     }
 }
 
+/// 只允许 http/https —— 历史文件是明文 JSON，被改过的话不能让 `open` 去执行
+/// `file://` 或任意自定义 scheme。
+fn is_http_url(url: &str) -> bool {
+    let l = url.to_ascii_lowercase();
+    l.starts_with("http://") || l.starts_with("https://")
+}
+
+/// 用系统默认浏览器打开视频页面。
+fn open_in_browser(url: &str) {
+    if !is_http_url(url) {
+        return;
+    }
+    let _ = std::process::Command::new("open").arg(url).spawn();
+}
+
+/// 复制到系统剪贴板（macOS `pbcopy`）。
+fn copy_to_clipboard(text: &str) -> bool {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let Ok(mut child) = Command::new("pbcopy")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .spawn()
+    else {
+        return false;
+    };
+    if let Some(stdin) = child.stdin.as_mut() {
+        if stdin.write_all(text.as_bytes()).is_err() {
+            return false;
+        }
+    }
+    child.wait().map(|s| s.success()).unwrap_or(false)
+}
+
 /// 把 `completed_at`（"YYYY-MM-DD HH:MM"）分到今天/昨天/本周/更早。
 /// 解析失败一律归「更早」，不 panic。
 fn date_bucket(completed_at: &str, today: chrono::NaiveDate) -> &'static str {
@@ -169,7 +203,11 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
                         .filter(|(_, v)| !v.is_empty())
                     {
                         div { class: "hist-date", "{bucket}" }
-                        for item in items {
+                        // 每个闭包都要一份自己的 url（move 会吃掉 item），所以在循环头里拆好
+                        for (item, url_open, url_copy) in items.into_iter().map(|i| {
+                            let u = i.url.clone();
+                            (i, u.clone(), u)
+                        }) {
                         div {
                             onclick: move |_| {
                                 // 点击历史记录 → 回填 URL
@@ -192,6 +230,32 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
                                     "👤 {item.uploader}  |  ⏱️ {item.duration}  |  🕐 {item.completed_at}"
                                 }
                             }
+                            div {
+                                class: "hist-row-actions",
+                                button {
+                                    class: "hist-act",
+                                    title: "在浏览器中打开",
+                                    onclick: move |e: MouseEvent| {
+                                        e.stop_propagation();
+                                        open_in_browser(&url_open);
+                                    },
+                                    "↗"
+                                }
+                                button {
+                                    class: "hist-act",
+                                    title: "复制链接",
+                                    onclick: move |e: MouseEvent| {
+                                        e.stop_propagation();
+                                        let ok = copy_to_clipboard(&url_copy);
+                                        state.write().status_message = if ok {
+                                            "已复制链接".to_string()
+                                        } else {
+                                            "复制失败".to_string()
+                                        };
+                                    },
+                                    "⧉"
+                                }
+                            }
                         }
                     }
                 }
@@ -203,7 +267,7 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
 
 #[cfg(test)]
 mod tests {
-    use super::{date_bucket, platform_of};
+    use super::{date_bucket, is_http_url, platform_of};
 
     /// 分桶边界：今天/昨天/7 天内/更早，解析失败不能 panic
     #[test]
@@ -215,6 +279,16 @@ mod tests {
         assert_eq!(date_bucket("2026-09-01 10:00", today), "更早");
         assert_eq!(date_bucket("", today), "更早");
         assert_eq!(date_bucket("garbage", today), "更早");
+    }
+
+    /// 只放 http/https 出去：历史 JSON 可被手改，不能让 open 执行 file:// 或自定义 scheme
+    #[test]
+    fn is_http_url_only_allows_web_schemes() {
+        assert!(is_http_url("https://x.com/a"));
+        assert!(is_http_url("HTTP://example.com"));
+        assert!(!is_http_url("file:///etc/passwd"));
+        assert!(!is_http_url("javascript:alert(1)"));
+        assert!(!is_http_url(""));
     }
 
     /// 平台判定是纯字符串匹配，写错了会让筛选静默分错组 —— 锁住常见 host 形态
