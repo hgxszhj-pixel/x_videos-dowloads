@@ -1,11 +1,17 @@
 /* ============================================================================
-   X Video Downloader — GUI 样式层（阶段 1：只放 design token，不碰几何）
-   §注入方式: app.rs 里 style { dangerous_inner_html: include_str!("../../assets/app.css") }
+   X Video Downloader — GUI 样式层
+   §注入: app.rs 里 style { dangerous_inner_html: include_str!("../../assets/app.css") }
    §为什么不走 asset!(): 那条路要 dx CLI 做哈希重写，本项目构建是 cargo build。
+
+   阶段 1：只放 token（注入本身零视觉变化）
+   阶段 2：共享组件 class 化（components.rs）
    ========================================================================= */
 
+/* ---------------------------------------------------------------------------
+   1. Design token
+   ------------------------------------------------------------------------ */
 :root {
-  /* 主题色（forest，当前默认主题的取值，先对齐现状；阶段 2 再扩四套） */
+  /* 主题色（forest，当前默认主题的取值，先对齐现状；外壳阶段再扩四套） */
   --bg: #0d261f;
   --surface: #14352a;
   --surface-2: #1b4436;
@@ -15,13 +21,23 @@
   --accent: #11998e;
   --accent-2: #38ef7d;
 
-  /* 间距刻度（4 的倍数） */
+  /* 语义色（跨主题不变） */
+  --danger: #ea4335;
+  --danger-text: #721c24;
+  --success: #34a853;
+  --primary: #4285f4;
+  --alert-red: #ff4444;
+
+  /* 卡片（白底，覆盖在深色主题上的半透明层） */
+  --card: rgba(255, 255, 255, 0.98);
+  --card-muted: #f0f0f0;
+
+  /* 间距刻度（4px 网格） */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
-  --space-6: 32px;
 
   /* 圆角刻度（收敛现有 9 种到 3 种） */
   --radius-sm: 6px;
@@ -34,4 +50,176 @@
   --font-md: 14px;
   --font-lg: 18px;
   --font-xl: 22px;
+
+  /* 过渡 */
+  --ease: all 0.3s ease;
+}
+
+/* ---------------------------------------------------------------------------
+   2. 共享组件（components.rs）
+   取值逐条对齐改造前的内联 style —— 本阶段必须「视觉惰性」
+   ------------------------------------------------------------------------ */
+
+/* WhiteCard —— 白色内容卡 */
+.card {
+  padding: 20px;
+  margin-top: var(--space-3);
+  background: var(--card);
+  border-radius: var(--radius-lg);
+}
+.card--soft {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+.card--elevated {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+}
+.card--scroll {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+/* ThemeSwatch —— 四个主题色圆点（各自展示自己的渐变，不跟当前主题走） */
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.swatch--purple {
+  border: 2px solid #667eea;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+.swatch--ocean {
+  border: 2px solid #0066ff;
+  background: linear-gradient(135deg, #0066ff 0%, #00d4ff 100%);
+}
+.swatch--sunset {
+  border: 2px solid #ff6b6b;
+  background: linear-gradient(135deg, #ff6b6b 0%, #ffa502 100%);
+}
+.swatch--forest {
+  border: 2px solid #11998e;
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+.swatch--selected {
+  box-shadow: 0 0 0 3px var(--alert-red);
+}
+
+/* CloseButton —— 圆形 × */
+.btn-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: var(--card-muted);
+  color: #888;
+  font-size: var(--font-md);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ErrorPanel —— 结构化错误卡片 */
+.error-panel {
+  padding: var(--space-4);
+  margin-top: var(--space-3);
+  background: linear-gradient(135deg, #fce8e8 0%, #ffe8e8 100%);
+  border: 1px solid #f5c6cb;
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 15px rgba(234, 67, 53, 0.15);
+}
+.error-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.error-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+.error-body {
+  flex: 1;
+}
+.error-title {
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: var(--danger);
+  margin-bottom: var(--space-1);
+}
+.error-message {
+  font-size: 13px;
+  color: var(--danger-text);
+}
+.error-suggestion {
+  font-size: var(--font-sm);
+  color: #856404;
+  background: #fff3cd;
+  padding: var(--space-2);
+  border-radius: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+/* 按钮 —— 共用底座 + 三种语气 */
+.btn {
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  transition: var(--ease);
+  font-weight: 600;
+  font-size: var(--font-sm);
+}
+.btn--danger {
+  background: var(--danger);
+  padding: 6px 14px;
+  border-radius: var(--radius-lg);
+  margin-top: 10px;
+}
+.btn--pill-danger {
+  background: var(--alert-red);
+  padding: 6px 14px;
+  border-radius: var(--radius-lg);
+}
+.btn--browse {
+  background: var(--primary);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+}
+
+/* 输入框 */
+.input-url {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+}
+.input-field {
+  padding: var(--space-2);
+  border: 1px solid #ddd;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.input-field--full {
+  width: 100%;
+}
+
+/* ---------------------------------------------------------------------------
+   3. 交互态（内联 style 永远写不出来的部分）—— 静止截图不可见，零回归
+   ------------------------------------------------------------------------ */
+.btn:hover {
+  filter: brightness(1.08);
+}
+.btn:active {
+  filter: brightness(0.95);
+}
+.btn-close:hover {
+  background: #e0e0e0;
+  color: #555;
+}
+.swatch:hover {
+  transform: scale(1.08);
+}
+.input-field:focus {
+  border-color: var(--primary);
+  outline: none;
 }

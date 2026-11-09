@@ -53,6 +53,17 @@ pub(super) fn AppComponent() -> Element {
     let mut theme_signal: Signal<AppTheme> = use_signal(|| state.read().theme.clone());
     use_context_provider(|| theme_signal);
 
+    // 验收钩子：XVD_GUI_VIEW=settings|history 启动即打开对应面板。
+    // 纯 UI 侧开关，用来在「不能点鼠标」的环境里截图核对面板样式；不设该变量时行为不变。
+    use_hook(move || {
+        let mut st = state;
+        match std::env::var("XVD_GUI_VIEW").unwrap_or_default().as_str() {
+            "settings" => st.write().show_settings = true,
+            "history" => st.write().show_history = true,
+            _ => {}
+        }
+    });
+
     // 进度轮询 coroutine — 替代手写 spawn(async move { loop { ... } }) 轮询循环
     // P0-2: progress_signal/speed_signal/size_signal 经 PollMsg::Single 由下载按钮传,
     // use_progress_poller 不再需要这 3 个参数
@@ -152,6 +163,10 @@ pub(super) fn AppComponent() -> Element {
                 "Forest" => AppTheme::Forest,
                 _ => AppTheme::Purple,
             };
+            // 同步到 context signal：ThemeSwatch 靠它判断「当前选中」。
+            // 只写 state 不写 signal 时，signal 停在上电默认值（Purple），
+            // 选中环就会画到紫色那颗上（2026-11-09 修）。
+            theme_signal.set(theme.clone());
             state.write().theme = theme;
         }
     });

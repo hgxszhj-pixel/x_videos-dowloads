@@ -20,8 +20,6 @@ pub(super) const STYLE_BTN_BASE: &str =
 /// 圆形 icon button 共享属性
 pub(super) const STYLE_BTN_ICON: &str =
     "color: white; border: none; border-radius: 50%; cursor: pointer;";
-/// 裸 input（无边框，嵌在父容器里）
-pub(super) const STYLE_INPUT_BARE: &str = "flex: 1; border: none; outline: none;";
 /// 进度条底槽（不含 height/radius，由调用方指定；多数场景 height=10px radius=5px）
 pub(super) const STYLE_PROGRESS_TRACK: &str =
     "background: #e8e8e8; border-radius: 5px; overflow: hidden;";
@@ -39,8 +37,6 @@ pub(super) const TEXT_SECONDARY: &str = "#555";
 pub(super) const BG_SUBTLE: &str = "#f0f0f0";
 /// 默认边框（输入框/分隔）— 替代 `#ddd`
 pub(super) const BORDER_DEFAULT: &str = "#ddd";
-/// 强对比危险红（独立于 `color_danger`，用于"取消下载 / 清空历史"等强 destructive 胶囊按钮）— 替代 `#ff4444`
-pub(super) const ALERT_RED: &str = "#ff4444";
 
 impl AppTheme {
     pub(super) fn gradient(&self) -> &'static str {
@@ -78,12 +74,6 @@ impl AppTheme {
     pub(super) fn color_success(&self) -> &'static str {
         "#34a853"
     }
-    pub(super) fn color_primary(&self) -> &'static str {
-        "#4285f4"
-    }
-    pub(super) fn color_text_danger(&self) -> &'static str {
-        "#721c24"
-    }
     /// 主题强调色（用于 batch progress 文字等跟随主题变化的 highlight）
     pub(super) fn color_accent(&self) -> &'static str {
         match self {
@@ -93,13 +83,13 @@ impl AppTheme {
             AppTheme::Forest => "#11998e",
         }
     }
-    /// 主题色环边框色（对应 `gradient()` 起始 hex，用于 ThemeSwatch 边框）
-    pub(super) fn border_color(&self) -> &'static str {
+    /// CSS 类名的主题后缀 —— 与 `assets/app.css` 的 `.swatch--<name>` 一一对应。
+    pub(super) fn css_name(&self) -> &'static str {
         match self {
-            AppTheme::Purple => "#667eea",
-            AppTheme::Ocean => "#0066ff",
-            AppTheme::Sunset => "#ff6b6b",
-            AppTheme::Forest => "#11998e",
+            AppTheme::Purple => "purple",
+            AppTheme::Ocean => "ocean",
+            AppTheme::Sunset => "sunset",
+            AppTheme::Forest => "forest",
         }
     }
 
@@ -132,10 +122,6 @@ impl AppTheme {
     // ------------------------------------------------------------------------
     // 背景渐变 — 跨主题一致（不依赖 AppTheme）
     // ------------------------------------------------------------------------
-    /// 错误提示背景（淡红渐变 + 红边 + 红阴影）
-    pub(super) fn bg_error(&self) -> &'static str {
-        "padding: 16px; background: linear-gradient(135deg, #fce8e8 0%, #ffe8e8 100%); border: 1px solid #f5c6cb; border-radius: 12px; box-shadow: 0 4px 15px rgba(234, 67, 53, 0.15);"
-    }
     /// 统计卡片背景（淡灰渐变）
     pub(super) fn bg_card_subtle(&self) -> &'static str {
         "background: linear-gradient(135deg, #f8f9fa 0%, #f0f0f0 100%); border-radius: 12px;"

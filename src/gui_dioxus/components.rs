@@ -7,9 +7,7 @@
 use dioxus::events::{FormEvent, KeyboardEvent};
 use dioxus::prelude::*;
 
-use super::theme::{
-    AppTheme, ALERT_RED, BG_SUBTLE, BORDER_DEFAULT, STYLE_BTN_BASE, STYLE_INPUT_BARE, TEXT_MUTED,
-};
+use super::theme::AppTheme;
 use super::types::AppState;
 
 // ============================================================================
@@ -25,15 +23,6 @@ pub(super) enum CardShadow {
     Elevated,
 }
 
-impl CardShadow {
-    fn box_shadow(&self) -> &'static str {
-        match self {
-            CardShadow::Soft => "0 4px 20px rgba(0,0,0,0.08)",
-            CardShadow::Elevated => "0 8px 32px rgba(0,0,0,0.12)",
-        }
-    }
-}
-
 /// 半透明白色内容卡片容器；6 处重复 pattern 抽于此（Settings / Video info / Batch list / Single progress / Batch progress / History）
 #[component]
 pub(super) fn WhiteCard(
@@ -41,19 +30,17 @@ pub(super) fn WhiteCard(
     #[props(default = CardShadow::Soft)] shadow: CardShadow,
     #[props(default = false)] scrollable: bool,
 ) -> Element {
-    let scroll_style = if scrollable {
-        "max-height: 400px; overflow-y: auto;"
-    } else {
-        ""
-    };
-    let style = format!(
-        "padding: 20px; background: rgba(255,255,255,0.98); border-radius: 16px; box-shadow: {}; margin-top: 12px;{}",
-        shadow.box_shadow(),
-        scroll_style,
-    );
+    let mut class = String::from("card");
+    class.push_str(match shadow {
+        CardShadow::Soft => " card--soft",
+        CardShadow::Elevated => " card--elevated",
+    });
+    if scrollable {
+        class.push_str(" card--scroll");
+    }
     rsx! {
         div {
-            style: "{style}",
+            class: "{class}",
             {children}
         }
     }
@@ -73,17 +60,15 @@ pub(super) fn ThemeSwatch(
     #[props(default)] title: Option<String>,
 ) -> Element {
     let current = use_context::<Signal<AppTheme>>();
-    let is_selected = current.cloned() == theme;
-    let ring = if is_selected {
-        "box-shadow: 0 0 0 3px {ALERT_RED};"
-    } else {
-        ""
-    };
+    let mut class = format!("swatch swatch--{}", theme.css_name());
+    if current.cloned() == theme {
+        class.push_str(" swatch--selected");
+    }
     rsx! {
         button {
             onclick: move |e| onclick.call(e),
             title: title.unwrap_or_default(),
-            style: "width: 28px; height: 28px; border-radius: 50%; border: 2px solid {theme.border_color()}; background: {theme.gradient()}; cursor: pointer; {ring}",
+            class: "{class}",
         }
     }
 }
@@ -98,7 +83,7 @@ pub(super) fn CloseButton(onclick: EventHandler<MouseEvent>) -> Element {
     rsx! {
         button {
             onclick: move |e| onclick.call(e),
-            style: "width: 28px; height: 28px; border-radius: 50%; border: none; background: {BG_SUBTLE}; color: {TEXT_MUTED}; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center;",
+            class: "btn-close",
             "×"
         }
     }
@@ -112,42 +97,35 @@ pub(super) fn CloseButton(onclick: EventHandler<MouseEvent>) -> Element {
 /// 主题通过 `use_context::<Signal<AppTheme>>()` 读取；点击"重试"清空 `error_display` + 重置 `status_message`
 #[component]
 pub(super) fn ErrorPanel(state: Store<AppState>) -> Element {
-    let theme = use_context::<Signal<AppTheme>>();
-    let t = theme.read();
     let err_opt = state.read().error_display.clone();
 
     match err_opt {
         Some(err) => {
             // 把 state rebind 为 mut，以便 move 进 onclick 闭包
             let mut state = state;
-            // 提早求值样式字符串（避免与 `t` 的 immutable borrow 冲突）
-            let bg_style = t.bg_error();
-            let danger = t.color_danger();
-            let text_danger = t.color_text_danger();
-            let btn_style = t.btn_solid(t.color_danger(), "6px 14px", "16px", "12px");
             let icon = err.icon();
             rsx! {
                 div {
-                    style: "{bg_style} margin-top: 12px;",
+                    class: "error-panel",
                     div {
-                        style: "display: flex; align-items: flex-start; gap: 12px;",
+                        class: "error-row",
                         div {
-                            style: "font-size: 24px; line-height: 1;",
+                            class: "error-icon",
                             "{icon}"
                         }
                         div {
-                            style: "flex: 1;",
+                            class: "error-body",
                             div {
-                                style: "font-size: 14px; font-weight: 700; color: {danger}; margin-bottom: 4px;",
+                                class: "error-title",
                                 "{err.label()} · {err.error_type}"
                             }
                             div {
-                                style: "font-size: 13px; color: {text_danger};",
+                                class: "error-message",
                                 "{err.message}"
                             }
                             if !err.suggestion.is_empty() {
                                 div {
-                                    style: "font-size: 12px; color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px; margin-top: 8px;",
+                                    class: "error-suggestion",
                                     "💡 {err.suggestion}"
                                 }
                             }
@@ -156,7 +134,7 @@ pub(super) fn ErrorPanel(state: Store<AppState>) -> Element {
                                     state.write().error_display = None;
                                     state.write().status_message = "Ready".to_string();
                                 },
-                                style: "{btn_style} margin-top: 10px;",
+                                class: "btn btn--danger",
                                 "🔄 重试 / 清除"
                             }
                         }
@@ -172,17 +150,14 @@ pub(super) fn ErrorPanel(state: Store<AppState>) -> Element {
 // BrowseButton — 蓝色实心浏览按钮（文件 / 目录选择）
 // ============================================================================
 
-/// 设置面板里"浏览..."按钮（输出目录 / Cookie 文件 2 处共享 `btn_solid(color_primary, ...)` 样式）
+/// 设置面板里"浏览..."按钮（输出目录 / Cookie 文件 2 处共享 `.btn--browse`）
 /// 主题通过 `use_context::<Signal<AppTheme>>()` 读取（AppComponent 提供）
 #[component]
 pub(super) fn BrowseButton(label: String, onclick: EventHandler<MouseEvent>) -> Element {
-    let theme = use_context::<Signal<AppTheme>>();
-    let t = theme.read();
-    let style = t.btn_solid(t.color_primary(), "6px 12px", "6px", "12px");
     rsx! {
         button {
             onclick: move |e| onclick.call(e),
-            style: "{style}",
+            class: "btn btn--browse",
             "{label}"
         }
     }
@@ -201,7 +176,7 @@ pub(super) fn DestructivePillButton(
     rsx! {
         button {
             onclick: move |e| onclick.call(e),
-            style: "{STYLE_BTN_BASE} padding: 6px 14px; background: {ALERT_RED}; border-radius: 16px; font-size: 12px; font-weight: 600;",
+            class: "btn btn--pill-danger",
             {children}
         }
     }
@@ -231,7 +206,8 @@ pub(super) fn UrlInput(
                     on_submit.call(e);
                 }
             },
-            style: "{STYLE_INPUT_BARE} font-size: {font_size}; background: transparent;"
+            class: "input-url",
+            style: "font-size: {font_size};",
         }
     }
 }
@@ -252,7 +228,8 @@ pub(super) fn SettingsTextInput(
             r#type: "text",
             value: "{value}",
             oninput: move |e| on_input.call(e),
-            style: "{width}; padding: 8px; border: 1px solid {BORDER_DEFAULT}; border-radius: 6px; font-size: 13px;"
+            class: "input-field",
+            style: "{width};",
         }
     }
 }
@@ -280,7 +257,7 @@ pub(super) fn SettingsNumberInput(
                     on_change.call(n.clamp(min, max));
                 }
             },
-            style: "width: 100%; padding: 8px; border: 1px solid {BORDER_DEFAULT}; border-radius: 6px; font-size: 13px;"
+            class: "input-field input-field--full",
         }
     }
 }
