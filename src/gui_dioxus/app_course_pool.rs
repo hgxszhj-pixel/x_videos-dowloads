@@ -75,7 +75,9 @@ fn status_display(s: &str) -> String {
         "skipped" => "⏭️ 已跳过".to_string(),
         "downloading" => "⬇️ 下载中".to_string(),
         "resolving" => "🔍 解析中".to_string(),
-        // pending 或未来新增 status 原样输出,不 panic
+        "pending" => "· 待下载".to_string(),
+        "cancelled" => "⊘ 已取消".to_string(),
+        // 未来新增 status 原样输出,不 panic
         _ => s.to_string(),
     }
 }
@@ -88,6 +90,8 @@ mod tests {
     #[test]
     fn test_status_display_covers_all_known_statuses() {
         assert_eq!(status_display("exists"), "✓ 已下载");
+        assert_eq!(status_display("pending"), "· 待下载");
+        assert_eq!(status_display("cancelled"), "⊘ 已取消");
         assert_eq!(status_display("completed"), "✅ 已完成");
         assert_eq!(status_display("failed"), "❌ 失败");
         assert_eq!(status_display("skipped"), "⏭️ 已跳过");
@@ -95,11 +99,11 @@ mod tests {
         assert_eq!(status_display("resolving"), "🔍 解析中");
     }
 
-    /// pending 或未知 status 走 fallback (原样输出),不 panic
+    /// 未知 status 走 fallback (原样输出),不 panic
     /// —— 与 ErrorDisplay::label 的 fallback 策略一致
+    /// (pending 原本也在这一档,2026-11-09 起有了中文文案「· 待下载」)
     #[test]
     fn test_status_display_falls_back_for_unknown() {
-        assert_eq!(status_display("pending"), "pending");
         assert_eq!(status_display("future_thing"), "future_thing");
         assert_eq!(status_display(""), "");
     }

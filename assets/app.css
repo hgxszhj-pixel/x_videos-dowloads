@@ -326,6 +326,69 @@
   white-space: nowrap;
 }
 
+/* 最近下载（下载页下方，填空白） */
+.recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+.recent-title {
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: #333;
+}
+.recent-more {
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+.recent-more:hover {
+  text-decoration: underline;
+}
+.recent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid #eee;
+}
+.recent-main {
+  flex: 1;
+  min-width: 0;
+}
+.recent-name {
+  font-size: 13px;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-meta {
+  font-size: var(--font-xs);
+  color: #999;
+  margin-top: 2px;
+}
+.recent-again {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px solid #ddd;
+  border-radius: var(--radius-sm);
+  color: #555;
+  font-size: var(--font-xs);
+  cursor: pointer;
+  transition: var(--ease);
+}
+.recent-again:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* 空状态 */
 .empty {
   text-align: center;
@@ -524,31 +587,35 @@
   border: 1px solid #ddd;
   border-radius: var(--radius-md);
 }
+/* 行用固定列宽的 grid：进度条/速度只在下载中的行出现，flex 会让「状态」列
+   左右乱跳（有进度的行把状态推左、没有的推右）。grid 的列轨道是固定的，
+   缺失的可选元素留空列，所有行的列位置保持一致。 */
 .cp-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 18px 32px minmax(0, 1fr) 104px 90px 210px;
   align-items: center;
-  gap: 10px;
+  column-gap: 10px;
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid #ddd;
   font-size: 13px;
   color: #333;
 }
 .cp-idx {
-  min-width: 32px;
   color: #888;
 }
 .cp-name {
-  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cp-state {
   font-size: var(--font-xs);
   color: #888;
-  width: 100px;
   text-align: right;
-  flex-shrink: 0;
 }
 .cp-track {
-  width: 90px;
+  width: 100%;
   height: 6px;
   background: #e0e0e0;
   border-radius: 3px;
@@ -561,17 +628,17 @@
 }
 .cp-detail {
   display: flex;
-  gap: 10px;
-  padding-left: 42px;
-  font-size: 10px;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  font-size: var(--font-xs);
   color: #888;
   white-space: nowrap;
 }
 .cp-speed {
-  min-width: 60px;
+  min-width: 0;
 }
 .cp-size {
-  min-width: 130px;
+  min-width: 0;
 }
 .cp-footer {
   display: flex;
