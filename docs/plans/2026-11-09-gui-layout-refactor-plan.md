@@ -230,7 +230,7 @@ File 后台页（backstage）是另一套壳：左侧竖导航 `Home/New/Open/In
 |---|---|---|
 | 0 基线留证 | ✅ 完成 | `docs/plans/assets/gui-before-default.png`（2048×1255 窗口，深绿底 + 顶部两张卡，**下方约 70% 是空区**） |
 | 1 CSS 注入冒烟 | ✅ 通过 | `docs/plans/assets/gui-spike-css-injected.png`（窗口四边可见 `#ff00aa` 3px 描边 = CSS 注入成功、变量可读）；随后改回纯 token 再比对基线：**明显差异(>24) = 0 px**，最大通道差 15（抗锯齿噪声）⇒ 注入本身零视觉影响。落在 `d9fd196` |
-| 2 方案 A 样式层化 | 🟡 进行中 | **共享组件已完成**（components.rs 9 个组件 + theme.rs 死代码清理）：设置/历史两屏与改造前逐像素比对，**差异只在 370→1272 px 的「选中环」一处**（见下条），其余全等。证据 `docs/plans/assets/gui-a2-settings-{before,after}.png`。顺带修掉两个真 bug：①选中环 CSS 是字面量 `{ALERT_RED}` 从未被插值 ⇒ 四个主题圆点**从来没有**选中指示；②主题从 config 加载后只写 `state.theme` 不写 context signal ⇒ signal 停在上电默认 Purple，环会画到错误的圆点上 |
+| 2 方案 A 样式层化 | 🟢 外壳+共享组件已完工 | 共享组件（9 个）与主界面外壳（头部卡/URL 卡/按钮/清空）已 class 化，四套主题改走 CSS 变量。**剩**：`app_course_pool.rs`(19 处)、`app_history.rs`(15)、`app_settings.rs`(15)、`app_batch_*.rs`、`app_video_card.rs` 仍是内联 style。证据 `docs/plans/assets/gui-a2-theme-{purple,ocean,sunset,forest}.png` + `gui-a2-settings-{before,after}.png`。顺带修掉两个真 bug：①选中环 CSS 是字面量 `{ALERT_RED}` 从未被插值 ⇒ 四个主题圆点**从来没有**选中指示；②主题从 config 加载后只写 `state.theme` 不写 context signal ⇒ signal 停在上电默认 Purple，环会画到错误的圆点上 |
 | 3 方案 B-2 外壳 | ⬜ 待做 | — |
 
 | 阶段 | 内容 | 产出 | 验收 | 预计 |
