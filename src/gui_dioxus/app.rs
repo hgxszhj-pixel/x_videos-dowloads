@@ -32,6 +32,32 @@ use super::types::{
     VideoInfoDisplay,
 };
 
+/// 顶层视图（B-2 外壳）
+#[derive(Clone, Copy, PartialEq)]
+enum View {
+    Download,
+    CoursePool,
+    History,
+    File,
+}
+
+/// 顶部导航的一个 Tab。
+///
+/// 选中态用 if/else 出两棵不同的树（而不是动态换 class）：本仓实测根节点属性在
+/// 换值时不一定被 patch，换成不同分支强制替换 DOM，选中态一定跟手。
+#[component]
+fn Tab(label: String, active: bool, onclick: EventHandler<MouseEvent>) -> Element {
+    if active {
+        rsx! {
+            button { class: "tab tab--active", onclick: move |e| onclick.call(e), "{label}" }
+        }
+    } else {
+        rsx! {
+            button { class: "tab", onclick: move |e| onclick.call(e), "{label}" }
+        }
+    }
+}
+
 /// 主应用组件
 #[component]
 pub(super) fn AppComponent() -> Element {
@@ -288,101 +314,92 @@ pub(super) fn AppComponent() -> Element {
         course_action.call(url);
     };
 
-    let theme_vars = state.read().theme.css_vars();
+    // ── 顶层视图（B-2 外壳：顶部 Tab + File 页 + 底部状态栏）──
+    let view = use_signal(|| View::Download);
+    // 切视图时同步旧的两个 flag：仓库里还有代码直接读写 show_history / show_settings，
+    // 保留它们是不想动到核心逻辑，只做双向映射。
+    let go = move |v: View| {
+        let mut view = view;
+        let mut st = state;
+        view.set(v);
+        st.write().show_history = v == View::History;
+        st.write().show_settings = v == View::File;
+    };
+    // 反向同步：别处把 show_* 改了（清空历史 / 保存设置 / 验收钩子），或者课程分析出结果了
+    use_effect(move || {
+        let mut view = view;
+        let (hist, settings, has_course) = {
+            let r = state.read();
+            (
+                r.show_history,
+                r.show_settings,
+                r.course_collection_state.visible,
+            )
+        };
+        let cur = *view.read();
+        let want = if hist {
+            Some(View::History)
+        } else if settings {
+            Some(View::File)
+        } else if has_course && cur == View::Download {
+            Some(View::CoursePool)
+        } else if cur == View::History || cur == View::File {
+            Some(View::Download)
+        } else {
+            None
+        };
+        if let Some(w) = want {
+            if w != cur {
+                // 进 File 页先把配置读进 state（原来是齿轮按钮点击时做的）。
+                // 不读的话输入框是空的，用户一点「保存」就把配置清空了。
+                if w == View::File {
+                    if let Ok(cfg) = AppConfig::load() {
+                        let mut s = state.write();
+                        s.settings_output_dir = cfg.output_dir.to_string_lossy().to_string();
+                        s.settings_ms_token = cfg.douyin_ms_token.clone().unwrap_or_default();
+                        s.settings_cookie_file = cfg
+                            .cookie_file
+                            .as_ref()
+                            .map(|p| p.to_string_lossy().to_string())
+                            .unwrap_or_default();
+                        s.settings_concurrent = cfg.concurrent_downloads as u32;
+                    }
+                }
+                view.set(w);
+            }
+        }
+    });
+
     rsx! {
-        // 样式层：CSS 经 include_str! 编进二进制，用 <style> 注入。
+        // 样式层：CSS 经 include_str! 编进二进制。
+        // 不走 asset!() —— 那条路要 dx CLI 做哈希重写，本项目构建是 cargo build。
+        // 样式层：CSS 经 include_str! 编进二进制（静态注入，实测最稳）。
         // 不走 asset!() —— 那条路要 dx CLI 做哈希重写，本项目构建是 cargo build。
         style { dangerous_inner_html: include_str!("../../assets/app.css") }
         div {
-            // 主题变量走内联 style：根节点的 class/data-theme 属性在 Dioxus 0.7.9
-            // 桌面端只在首帧求值，换主题不刷新（见 theme.rs::css_vars 注释）。
             class: "app",
-            style: "{theme_vars}",
+            // 主题四条变量走根节点内联 style（CSS 里的 :root 只是兜底默认值）
+            style: "{state.read().theme.css_vars()}",
+            // ── 顶部栏：品牌 + 视图 Tab + File ──────────────────────────────
             div {
-                class: "header-card",
+                class: "appbar",
+                div { class: "appbar-brand", "🎬 X Video Downloader" }
                 div {
-                    class: "brand-group",
-                    div {
-                        class: "brand",
-                        "🎬 X Video Downloader"
-                    }
+                    class: "appbar-tabs",
+                    Tab { label: "📥 下载", active: view() == View::Download, onclick: move |_| go(View::Download) }
+                    Tab { label: "📚 课程池", active: view() == View::CoursePool, onclick: move |_| go(View::CoursePool) }
+                    Tab { label: "📜 历史", active: view() == View::History, onclick: move |_| go(View::History) }
                 }
                 div {
-                    class: "header-right",
-                    div {
-                        class: "swatches",
-                        ThemeSwatch {
-                            theme: AppTheme::Purple,
-                            title: Some("紫色主题".to_string()),
-                            onclick: move |_| {
-                                state.write().theme = AppTheme::Purple;
-                                theme_signal.set(AppTheme::Purple);
-                                persist_theme("Purple");
-                            },
-                        }
-                        ThemeSwatch {
-                            theme: AppTheme::Ocean,
-                            title: Some("海洋主题".to_string()),
-                            onclick: move |_| {
-                                state.write().theme = AppTheme::Ocean;
-                                theme_signal.set(AppTheme::Ocean);
-                                persist_theme("Ocean");
-                            },
-                        }
-                        ThemeSwatch {
-                            theme: AppTheme::Sunset,
-                            title: Some("日落主题".to_string()),
-                            onclick: move |_| {
-                                state.write().theme = AppTheme::Sunset;
-                                theme_signal.set(AppTheme::Sunset);
-                                persist_theme("Sunset");
-                            },
-                        }
-                        ThemeSwatch {
-                            theme: AppTheme::Forest,
-                            title: Some("森林主题".to_string()),
-                            onclick: move |_| {
-                                state.write().theme = AppTheme::Forest;
-                                theme_signal.set(AppTheme::Forest);
-                                persist_theme("Forest");
-                            },
-                        }
-                    }
-                    // 设置齿轮按钮
-                    button {
-                        onclick: move |_| {
-                            let mut s = state.write();
-                            s.show_settings = !s.show_settings;
-                            if s.show_settings {
-                                // 打开时从 AppConfig 加载当前值
-                                if let Ok(cfg) = AppConfig::load() {
-                                    s.settings_output_dir = cfg.output_dir.to_string_lossy().to_string();
-                                    s.settings_ms_token = cfg.douyin_ms_token.clone().unwrap_or_default();
-                                    s.settings_cookie_file = cfg.cookie_file.as_ref()
-                                        .map(|p| p.to_string_lossy().to_string())
-                                        .unwrap_or_default();
-                                    s.settings_concurrent = cfg.concurrent_downloads as u32;
-                                }
-                            }
-                        },
-                        class: "btn-gear",
-                        "⚙️"
-                    }
-                    // 历史记录按钮
-                    button {
-                        onclick: move |_| {
-                            let current = state.read().show_history;
-                            state.write().show_history = !current;
-                        },
-                        class: "btn-ghost-pill",
-                        "📜 历史"
-                    }
-                    div {
-                        class: "status-pill",
-                        "{state.read().status_message}"
-                    }
+                    class: "appbar-right",
+                    Tab { label: "⚙️ File", active: view() == View::File, onclick: move |_| go(View::File) }
                 }
             }
+
+            // 工作区：不同视图各自独立滚动，不再互相顶开
+            div {
+                class: "workspace",
+                if view() == View::Download {
 
             // URL 输入区
             div {
@@ -597,11 +614,6 @@ pub(super) fn AppComponent() -> Element {
             // 错误提示 - 结构化（ErrorDisplay 类型驱动，抽到 ErrorPanel 组件）
             ErrorPanel { state }
 
-            // 设置面板 - 拆到 app_settings.rs (Step 2)
-            if state.read().show_settings {
-                super::app_settings::SettingsPanel { state }
-            }
-
             // 视频信息 - 拆到 app_video_card.rs (Step 3)
             if state.read().has_video_info {
                 VideoInfoCard { state, video_info }
@@ -610,11 +622,6 @@ pub(super) fn AppComponent() -> Element {
             // 批量视频信息显示 - 拆到 app_batch_video.rs (Step 4)
             if state.read().batch_video_state.visible {
                 BatchVideoPanel { state, poller }
-            }
-
-            // 课程池下载面板 - 拆到 app_course_pool.rs (Step 6)
-            if state.read().course_collection_state.visible {
-                CoursePoolPanel { state, progress_signal }
             }
 
             // 智能下载按钮已挪到 URL 操作行(与 获取信息/分析课程/打开登录窗口 同行),
@@ -681,9 +688,84 @@ pub(super) fn AppComponent() -> Element {
                 BatchProgressPanel { state }
             }
 
-            // 历史记录面板 - 拆到 app_history.rs (Step 1)
-            if state.read().show_history {
-                super::app_history::HistoryPanel { state }
+                }   // end View::Download
+
+                if view() == View::CoursePool {
+                    if state.read().course_collection_state.visible {
+                        CoursePoolPanel { state, progress_signal }
+                    } else {
+                        WhiteCard {
+                            shadow: CardShadow::Elevated,
+                            div { class: "empty",
+                                div { class: "empty-icon", "📚" }
+                                div { class: "empty-title", "还没有课程" }
+                                div { class: "empty-text", "回到「下载」页，粘贴课程链接后点「分析课程」" }
+                            }
+                        }
+                    }
+                }
+
+                if view() == View::History {
+                    super::app_history::HistoryPanel { state }
+                }
+
+                if view() == View::File {
+                    WhiteCard {
+                        shadow: CardShadow::Elevated,
+                        div { class: "set-label", "🎨 主题" }
+                                            div {
+                                class: "swatches",
+                                ThemeSwatch {
+                                    theme: AppTheme::Purple,
+                                    title: Some("紫色主题".to_string()),
+                                    onclick: move |_| {
+                                        state.write().theme = AppTheme::Purple;
+                                        theme_signal.set(AppTheme::Purple);
+                                        persist_theme("Purple");
+                                    },
+                                }
+                                ThemeSwatch {
+                                    theme: AppTheme::Ocean,
+                                    title: Some("海洋主题".to_string()),
+                                    onclick: move |_| {
+                                        state.write().theme = AppTheme::Ocean;
+                                        theme_signal.set(AppTheme::Ocean);
+                                        persist_theme("Ocean");
+                                    },
+                                }
+                                ThemeSwatch {
+                                    theme: AppTheme::Sunset,
+                                    title: Some("日落主题".to_string()),
+                                    onclick: move |_| {
+                                        state.write().theme = AppTheme::Sunset;
+                                        theme_signal.set(AppTheme::Sunset);
+                                        persist_theme("Sunset");
+                                    },
+                                }
+                                ThemeSwatch {
+                                    theme: AppTheme::Forest,
+                                    title: Some("森林主题".to_string()),
+                                    onclick: move |_| {
+                                        state.write().theme = AppTheme::Forest;
+                                        theme_signal.set(AppTheme::Forest);
+                                        persist_theme("Forest");
+                                    },
+                                }
+                            }
+
+                    }
+                    super::app_settings::SettingsPanel { state }
+                }
+            }
+
+            // ── 底部状态栏 ──
+            div {
+                class: "statusbar",
+                span { class: "statusbar-text", "{state.read().status_message}" }
+                span {
+                    class: "statusbar-right",
+                    "{state.read().theme.css_name()} · v{env!(\"CARGO_PKG_VERSION\")}"
+                }
             }
         }
     }

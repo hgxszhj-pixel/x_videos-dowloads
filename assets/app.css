@@ -233,10 +233,117 @@
 
 .app {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  padding: var(--space-5);
-  min-height: 100vh;
+  /* B-2 外壳：整窗是「顶部栏 / 工作区 / 状态栏」三段列布局，padding 交给各段自己管 */
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
   background: var(--bg);
   transition: background-color 0.3s ease;
+}
+
+/* 顶部栏：品牌 + 视图 Tab + File（40px，比 Office 的 28+40 两层更省高度） */
+.appbar {
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-4);
+  background: var(--card-bg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.appbar-brand {
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  white-space: nowrap;
+}
+.appbar-tabs {
+  display: flex;
+  gap: var(--space-1);
+  flex: 1;
+}
+.appbar-right {
+  display: flex;
+  gap: var(--space-1);
+}
+.tab {
+  padding: 5px 14px;
+  background: transparent;
+  border: none;
+  border-radius: 8px 8px 0 0;
+  color: #cfd8dc;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--ease);
+  border-bottom: 2px solid transparent;
+}
+.tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.tab--active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border-bottom: 2px solid var(--accent);
+}
+
+/* 工作区：视图之间互不影响，各自滚动 */
+.workspace {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-5);
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* 底部状态栏（30px）：状态文字常驻，不再挤在标题行里 */
+.statusbar {
+  height: 30px;
+  flex: 0 0 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: var(--font-xs);
+  color: #9fb3ad;
+}
+.statusbar-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.statusbar-right {
+  color: #7c8f8a;
+  white-space: nowrap;
+}
+
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 48px var(--space-4);
+}
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: var(--space-3);
+}
+.empty-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: var(--space-2);
+}
+.empty-text {
+  font-size: 13px;
+  color: #888;
 }
 
 /* 头部卡 */
