@@ -230,7 +230,7 @@ File 后台页（backstage）是另一套壳：左侧竖导航 `Home/New/Open/In
 |---|---|---|
 | 0 基线留证 | ✅ 完成 | `docs/plans/assets/gui-before-default.png`（2048×1255 窗口，深绿底 + 顶部两张卡，**下方约 70% 是空区**） |
 | 1 CSS 注入冒烟 | ✅ 通过 | `docs/plans/assets/gui-spike-css-injected.png`（窗口四边可见 `#ff00aa` 3px 描边 = CSS 注入成功、变量可读）；随后改回纯 token 再比对基线：**明显差异(>24) = 0 px**，最大通道差 15（抗锯齿噪声）⇒ 注入本身零视觉影响。落在 `d9fd196` |
-| 2 方案 A 样式层化 | 🟢 外壳+共享组件已完工 | 共享组件（9 个）与主界面外壳（头部卡/URL 卡/按钮/清空）已 class 化，四套主题改走 CSS 变量。**已搬**：共享组件、主界面外壳、课程池。**剩**：`app_history.rs`(15 处)、`app_settings.rs`(15)、`app_batch_video.rs`(15)、`app_batch_progress.rs`(16)、`app_video_card.rs`(14) 仍是内联 style。证据 `docs/plans/assets/gui-a2-theme-{purple,ocean,sunset,forest}.png` + `gui-a2-settings-{before,after}.png`。顺带修掉两个真 bug：①选中环 CSS 是字面量 `{ALERT_RED}` 从未被插值 ⇒ 四个主题圆点**从来没有**选中指示；②主题从 config 加载后只写 `state.theme` 不写 context signal ⇒ signal 停在上电默认 Purple，环会画到错误的圆点上 |
+| 2 方案 A 样式层化 | ✅ 完成（2026-11-09） | 全部 GUI 屏已 class 化：共享组件 9 个、主界面外壳、课程池、历史、设置、视频卡、批量列表、批量进度、单下载进度。内联 style **134 → 7**，剩下 7 处都是动态值（进度百分比宽度 ×3、字号/宽度 prop ×2、主题变量 ×1、动态 theme class ×1）。四套主题实测背景 (26,26,45)/(13,25,45)/(43,32,31)/(19,37,31)，分析课程按钮随之变色。逐像素回归：设置/历史/课程池/视频卡/批量 五屏改造前后 **0 px**（最大通道差 ≤3）。期间修 3 个真 bug：①选中环写成字面量 `{ALERT_RED}` 从未插值；②主题载入后不写 context signal；③根节点 class/data-theme 属性在 Dioxus 0.7.9 桌面端只在首帧求值 ⇒ 换主题 DOM 不刷新，改用内联 CSS 变量。见 `ce3b209` / `3be080a` / `e405b98` / `4d2ef27` |
 | 3 方案 B-2 外壳 | ⬜ 待做 | — |
 
 | 阶段 | 内容 | 产出 | 验收 | 预计 |
