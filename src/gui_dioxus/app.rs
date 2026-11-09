@@ -196,6 +196,9 @@ pub(super) fn AppComponent() -> Element {
     };
 
     rsx! {
+        // 样式层：CSS 经 include_str! 编进二进制，用 <style> 注入。
+        // 不走 asset!() —— 那条路要 dx CLI 做哈希重写，本项目构建是 cargo build。
+        style { dangerous_inner_html: include_str!("../../assets/app.css") }
         div {
             style: "font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 24px; background: {state.read().theme.background_color()}; min-height: 100vh; transition: background-color 0.3s ease;",
             div {

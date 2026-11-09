@@ -1,0 +1,37 @@
+/* ============================================================================
+   X Video Downloader — GUI 样式层（阶段 1：只放 design token，不碰几何）
+   §注入方式: app.rs 里 style { dangerous_inner_html: include_str!("../../assets/app.css") }
+   §为什么不走 asset!(): 那条路要 dx CLI 做哈希重写，本项目构建是 cargo build。
+   ========================================================================= */
+
+:root {
+  /* 主题色（forest，当前默认主题的取值，先对齐现状；阶段 2 再扩四套） */
+  --bg: #0d261f;
+  --surface: #14352a;
+  --surface-2: #1b4436;
+  --text: #e8f5ee;
+  --text-muted: #8fae9f;
+  --border: #2a5a46;
+  --accent: #11998e;
+  --accent-2: #38ef7d;
+
+  /* 间距刻度（4 的倍数） */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* 圆角刻度（收敛现有 9 种到 3 种） */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  /* 字号刻度（收敛现有 11 种到 5 种） */
+  --font-xs: 11px;
+  --font-sm: 12px;
+  --font-md: 14px;
+  --font-lg: 18px;
+  --font-xl: 22px;
+}
