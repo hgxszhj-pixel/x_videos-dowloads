@@ -307,21 +307,21 @@ pub(super) fn AppComponent() -> Element {
                     uploader: "课程录像".to_string(),
                     duration: "12:34".to_string(),
                     completed_at: "2026-11-09 10:12".to_string(),
-                    url: "https://example.com/demo-a".to_string(),
+                    url: "https://www.bilibili.com/video/BV1demoA".to_string(),
                 },
                 HistoryItem {
                     title: "演示 · 环境搭建与第一个工程（第 2 讲）".to_string(),
                     uploader: "课程录像".to_string(),
                     duration: "18:07".to_string(),
                     completed_at: "2026-11-09 09:40".to_string(),
-                    url: "https://example.com/demo-b".to_string(),
+                    url: "https://www.douyin.com/video/7400000000000000001".to_string(),
                 },
                 HistoryItem {
                     title: "演示 · 课程导论与学习路径（第 1 讲）".to_string(),
                     uploader: "课程录像".to_string(),
                     duration: "09:51".to_string(),
                     completed_at: "2026-11-08 21:33".to_string(),
-                    url: "https://example.com/demo-c".to_string(),
+                    url: "https://x.com/demo/status/1234567890".to_string(),
                 },
             ];
         }
