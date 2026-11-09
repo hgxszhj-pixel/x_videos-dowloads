@@ -74,22 +74,6 @@ pub(super) fn ThemeSwatch(
 }
 
 // ============================================================================
-// CloseButton — 关闭 × 按钮（28×28 中性灰）
-// ============================================================================
-
-/// 关闭按钮（×）— Settings panel 和 History panel 顶部右上角（2 处）
-#[component]
-pub(super) fn CloseButton(onclick: EventHandler<MouseEvent>) -> Element {
-    rsx! {
-        button {
-            onclick: move |e| onclick.call(e),
-            class: "btn-close",
-            "×"
-        }
-    }
-}
-
-// ============================================================================
 // ErrorPanel — 结构化错误提示（icon + 类型 + message + suggestion + 重试）
 // ============================================================================
 

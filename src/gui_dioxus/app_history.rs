@@ -6,7 +6,7 @@
 
 use dioxus::prelude::*;
 
-use super::components::{CardShadow, CloseButton, DestructivePillButton, WhiteCard};
+use super::components::{CardShadow, DestructivePillButton, WhiteCard};
 use super::store::clear_global_history;
 use super::types::AppState;
 
@@ -38,9 +38,6 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
                             state.write().show_history = false;
                         },
                         "🗑️ 清空历史"
-                    }
-                    CloseButton {
-                        onclick: move |_| { state.write().show_history = false; },
                     }
                 }
             }

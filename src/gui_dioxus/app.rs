@@ -41,6 +41,53 @@ enum View {
     File,
 }
 
+/// 「打开登录窗口」按钮。
+///
+/// 抽成组件是因为它有两个入口：下载页按钮行（主流程旁）和 File 页「账号」卡
+/// （低频动作的常驻入口）。互斥状态（登录中 / 分析中禁用）由调用方算好 `busy` 传入，
+/// 组件自己不读 course_action。
+#[component]
+fn OpenLoginButton(state: Store<AppState>, class: String, busy: bool) -> Element {
+    let mut state = state;
+    rsx! {
+        button {
+            onclick: move |_| {
+                if state.read().is_logging_in {
+                    return;
+                }
+                let target_url = state.read().url.clone();
+                state.write().is_logging_in = true;
+                state.write().status_message =
+                    "正在打开 ego-lite(请在弹出窗口扫码,180s 自动关闭)...".to_string();
+                spawn(async move {
+                    let result = open_tuling_login(&target_url).await;
+                    state.write().is_logging_in = false;
+                    match result {
+                        Ok(_) => {
+                            state.write().status_message =
+                                "登录窗口已关闭，请重新分析课程".to_string();
+                        }
+                        Err(e) => {
+                            state.write().error_display = Some(ErrorDisplay::new(
+                                "login",
+                                format!("打开 ego-lite 失败：{e}"),
+                                "请检查系统是否已安装 ego-lite (https://github.com/citrolabs/ego-lite) 或清理残留进程。",
+                            ));
+                        }
+                    }
+                });
+            },
+            disabled: busy.then_some("disabled"),
+            class: "{class}",
+            if state.read().is_logging_in {
+                "⏳ 登录窗口中..."
+            } else {
+                "🔑 打开登录窗口"
+            }
+        }
+    }
+}
+
 /// 主题外壳：把四条 CSS 变量（--bg / --card-bg / --gradient / --accent）挂在外层 div 上。
 ///
 /// 为什么要拆成四个组件、而不是一个 `div { style: "{theme.css_vars()}" }`：
@@ -444,9 +491,12 @@ pub(super) fn AppComponent() -> Element {
         }
     });
 
+    // 关于页要展示的配置路径（拿不到就显示 —）
+    let cfg_path = AppConfig::config_path()
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|| "—".to_string());
+
     rsx! {
-        // 样式层：CSS 经 include_str! 编进二进制。
-        // 不走 asset!() —— 那条路要 dx CLI 做哈希重写，本项目构建是 cargo build。
         // 样式层：CSS 经 include_str! 编进二进制（静态注入，实测最稳）。
         // 不走 asset!() —— 那条路要 dx CLI 做哈希重写，本项目构建是 cargo build。
         style { dangerous_inner_html: include_str!("../../assets/app.css") }
@@ -631,37 +681,10 @@ pub(super) fn AppComponent() -> Element {
                         class: "abtn abtn--download",
                         "⬇️ 下载"
                     }
-                    button {
-                        onclick: move |_| {
-                            let mut s = state;
-                            if s.read().is_logging_in {
-                                return;
-                            }
-                            let target_url = s.read().url.clone();
-                            s.write().is_logging_in = true;
-                            s.write().status_message = "正在打开 ego-lite(请在弹出窗口扫码,180s 自动关闭)...".to_string();
-                            spawn(async move {
-                                let result = open_tuling_login(&target_url).await;
-                                s.write().is_logging_in = false;
-                                match result {
-                                    Ok(_) => {
-                                        s.write().status_message = "登录窗口已关闭，请重新分析课程".to_string();
-                                    }
-                                    Err(e) => {
-                                        s.write().error_display = Some(ErrorDisplay::new(
-                                            "login",
-                                            format!("打开 ego-lite 失败：{e}"),
-                                            "请检查系统是否已安装 ego-lite (https://github.com/citrolabs/ego-lite) 或清理残留进程。",
-                                        ));
-                                    }
-                                }
-                            });
-                        },
-                        disabled: (state.read().is_logging_in || course_action.pending()).then_some("disabled"),
-                        class: "abtn abtn--login",
-                        if state.read().is_logging_in { "⏳ 登录窗口中..." }
-                        else if course_action.pending() { "🔒 分析中..." }
-                        else { "🔑 打开登录窗口" }
+                    OpenLoginButton {
+                        state,
+                        class: "abtn abtn--login".to_string(),
+                        busy: state.read().is_logging_in || course_action.pending(),
                     }
                     button {
                         onclick: move |_| {
@@ -861,7 +884,42 @@ pub(super) fn AppComponent() -> Element {
                             }
 
                     }
+                    WhiteCard {
+                        shadow: CardShadow::Soft,
+                        div { class: "set-label", "🔑 账号" }
+                        div {
+                            class: "set-hint",
+                            "课程分析要走知学云账号。登录窗口打开后用手机扫码；登录态由 ego-lite 保存，正常情况下不用每次登录。"
+                        }
+                        div {
+                            class: "set-actions",
+                            OpenLoginButton {
+                                state,
+                                class: "btn-soft".to_string(),
+                                busy: state.read().is_logging_in,
+                            }
+                        }
+                    }
                     super::app_settings::SettingsPanel { state }
+                    WhiteCard {
+                        shadow: CardShadow::Soft,
+                        div { class: "set-label", "ℹ️ 关于" }
+                        div {
+                            class: "about-row",
+                            span { class: "about-key", "版本" }
+                            span { class: "about-val", "v{env!(\"CARGO_PKG_VERSION\")}" }
+                        }
+                        div {
+                            class: "about-row",
+                            span { class: "about-key", "配置文件" }
+                            span { class: "about-val", "{cfg_path}" }
+                        }
+                        div {
+                            class: "about-row",
+                            span { class: "about-key", "运行日志" }
+                            span { class: "about-val", "/tmp/x-video-downloader.log" }
+                        }
+                    }
                 }
             }
 

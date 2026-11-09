@@ -106,19 +106,6 @@
 }
 
 /* CloseButton —— 圆形 × */
-.btn-close {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: none;
-  background: var(--card-muted);
-  color: #888;
-  font-size: var(--font-md);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
 /* ErrorPanel —— 结构化错误卡片 */
 .error-panel {
@@ -211,10 +198,6 @@
 }
 .btn:active {
   filter: brightness(0.95);
-}
-.btn-close:hover {
-  background: #e0e0e0;
-  color: #555;
 }
 .swatch:hover {
   transform: scale(1.08);
@@ -324,6 +307,54 @@
 .statusbar-right {
   color: #7c8f8a;
   white-space: nowrap;
+}
+
+/* File 页：账号卡 / 关于卡 */
+.set-hint {
+  font-size: var(--font-xs);
+  color: #777;
+  line-height: 1.6;
+  margin: var(--space-1) 0 var(--space-3);
+}
+.set-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.btn-soft {
+  padding: 8px 16px;
+  background: transparent;
+  border: 1px solid #d8d8d8;
+  border-radius: var(--radius-md);
+  color: #444;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.btn-soft:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn-soft:disabled {
+  color: #bbb;
+  border-color: #eee;
+  cursor: not-allowed;
+}
+.about-row {
+  display: flex;
+  gap: var(--space-3);
+  padding: 5px 0;
+  font-size: var(--font-xs);
+  border-top: 1px solid #f0f0f0;
+}
+.about-key {
+  width: 72px;
+  flex-shrink: 0;
+  color: #888;
+}
+.about-val {
+  color: #444;
+  word-break: break-all;
 }
 
 /* 最近下载（下载页下方，填空白） */

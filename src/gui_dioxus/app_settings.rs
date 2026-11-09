@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use dioxus::prelude::*;
 
 use super::components::{
-    BrowseButton, CardShadow, CloseButton, SettingsNumberInput, SettingsTextInput, WhiteCard,
+    BrowseButton, CardShadow, SettingsNumberInput, SettingsTextInput, WhiteCard,
 };
 use super::types::{AppState, ErrorDisplay};
 use crate::config::AppConfig;
@@ -25,9 +25,6 @@ pub(super) fn SettingsPanel(state: Store<AppState>) -> Element {
                 div {
                     class: "set-title",
                     "⚙️ 设置"
-                }
-                CloseButton {
-                    onclick: move |_| { state.write().show_settings = false; },
                 }
             }
             // 输出目录
