@@ -15,7 +15,7 @@
 - **前两日(rtk 全局失效根因 + 迁移 1.1.0 hook 机制)**: 根因是 `~/.zshrc` 遗留 `alias rtk="rtk --ultra-compact"`(1.1.0 已移除该开关)⇒ 裸 rtk 全报 `os error 2`,hook 改写后的 `ls`/`grep`/`ps` 一起挂;删 alias 后迁移到 `"command": "rtk hook claude"`,逐退出码比对无权限放宽。详见 `docs/handoff/sessions/2026-11-06-rtk-alias-breakage-+-hook-migration.md`
 - **2026-10-30 两轮**: (a) trace + 提速 4 commit —— HLS 叶子埋点 + `TRACE_SCHEMA_VERSION` v3 + 解析阶段提速(API fast-path 并发 8 / cookie 缓存 60s / 分段并发 4→8);三处「机器强制」:版本对不上 exit 3 拒绝出判决、`avg_total_ms` 真埋、current 无 session exit 4。(b) review 流程 4 条落地 —— `scripts/review_eval.py`(recall 1.00,接进 commit-msg)+ `scripts/revert_rate.py` + 合并队列语义 + CI 边界补测(修 4 个真 bug)
 - **活跃产品线**: x-video-downloader / shanhu SaaS / exam-lookup
-- **测试基线**: **414 passed** / 12 ignored(2026-11-09,含 drission 4 条新测试);`cargo clippy --all-targets -- -D warnings` 干净;`pytest tests/test_eval_trace.py` 35 passed;commit 门禁冒烟 45/45 · hook 冒烟 18/18
+- **测试基线**: **417 passed** / 12 ignored(2026-11-09,含 drission 4 条 + 单实例锁 2 条 + 原子写 1 条);`cargo clippy --all-targets -- -D warnings` 干净;`pytest tests/test_eval_trace.py` 35 passed;commit 门禁冒烟 45/45 · hook 冒烟 18/18
 - **perf baseline**: `docs/perf-baseline.md` 4 open issue 全闭环;**v3 埋点后需重锁**(见 Open Loops)
 - **codegraph MCP**: v1.6.2 健康;198 files / 4,067 nodes / 8,578 edges
 - **关键 hook**: commit-msg(Intent Lock + handoff_size_guard + openloops_schema + Ref-trace + memory_prompt + DID/VC + eval_gate + review_eval),pre-commit(cargo fmt + clippy),Stop(fmt-gate + anti-slop + subagent-rate),PreCompact(HANDOFF persister + mini-handoff),PreToolUse(web-tier + **rtk hook claude**)

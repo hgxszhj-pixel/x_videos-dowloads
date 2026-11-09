@@ -176,17 +176,22 @@ impl History {
     }
 
     /// 保存历史记录
+    ///
+    /// 用 `write_atomic`（临时文件 + fsync + rename）而不是 `std::fs::write`：
+    /// 后者先截断再写，进程在中途被 kill 或两个实例同时写，就会留下半截 JSON，
+    /// 下次 `load` 解析失败 ⇒ entries 变空 ⇒ 下一次 save 把真数据覆盖成 `[]`。
+    /// 2026-11-09 实测丢过一次 32 条下载历史。
     fn save(&self) -> Result<()> {
         if let Some(parent) = self.history_file.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        std::fs::write(
+        write_atomic(
             &self.history_file,
-            serde_json::to_string_pretty(&self.entries)?,
+            &serde_json::to_string_pretty(&self.entries)?,
         )?;
-        std::fs::write(
+        write_atomic(
             &self.bookmark_file,
-            serde_json::to_string_pretty(&self.bookmarks)?,
+            &serde_json::to_string_pretty(&self.bookmarks)?,
         )?;
         Ok(())
     }
@@ -347,9 +352,52 @@ impl History {
     }
 }
 
+/// 原子写：先写 `*.tmp`、fsync，再 rename 覆盖目标。
+///
+/// rename 在同一文件系统内是原子的 ⇒ 读者要么看到旧文件、要么看到完整的新文件，
+/// 不会读到写了一半的内容。
+fn write_atomic(path: &std::path::Path, contents: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    let tmp = std::path::PathBuf::from(tmp);
+    {
+        let mut f = std::fs::File::create(&tmp)?;
+        f.write_all(contents.as_bytes())?;
+        f.sync_all()?;
+    }
+    std::fs::rename(&tmp, path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn save_leaves_no_tmp_and_file_always_parses() {
+        // 原子写的不变式：落地后不许留 *.tmp，且目标文件永远是可解析的完整 JSON
+        let temp_dir = tempfile::tempdir().unwrap();
+        let mut history = History::new(temp_dir.path()).unwrap();
+        history
+            .add_entry_with_all(
+                "https://example.com/v".to_string(),
+                Some("t".to_string()),
+                None,
+                None,
+                None,
+                DownloadStatus::Completed,
+                None,
+            )
+            .unwrap();
+
+        for entry in std::fs::read_dir(temp_dir.path()).unwrap() {
+            let name = entry.unwrap().file_name().to_string_lossy().to_string();
+            assert!(!name.ends_with(".tmp"), "不应残留临时文件: {name}");
+        }
+        let raw = std::fs::read_to_string(temp_dir.path().join("history.json")).unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(&raw).expect("必须是完整 JSON");
+        assert_eq!(parsed.as_array().unwrap().len(), 1);
+    }
 
     #[test]
     fn test_history_add_and_search() {

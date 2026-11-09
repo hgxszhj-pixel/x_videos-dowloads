@@ -12,6 +12,9 @@ cd /Users/hgxszhj/x_videos-dowloads || exit 1
 
 pkill -9 -f "$APP" 2>/dev/null
 sleep 1
+# 单实例锁在 kill -9 后是陈旧锁（内含已死 pid）。首次启动能自动接管，但僵尸进程
+# 短暂存活时 kill -0 仍返回成功会误判，脚本里直接清掉，保证每次都能起来。
+rm -f "$HOME/Library/Application Support/com.x-video-downloader.x-video-downloader/gui.lock" 2>/dev/null
 if [ -n "$VIEW" ]; then
   (XVD_GUI_VIEW="$VIEW" ./$APP --gui > /tmp/xvd_gui.log 2>&1 &)
 else
