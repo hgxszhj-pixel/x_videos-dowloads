@@ -47,24 +47,6 @@ impl AppTheme {
             AppTheme::Forest => "linear-gradient(135deg, #11998e 0%, #38ef7d 100%)",
         }
     }
-    /// 主背景色
-    pub(super) fn background_color(&self) -> &'static str {
-        match self {
-            AppTheme::Purple => "#1a1a2e",
-            AppTheme::Ocean => "#0a192f",
-            AppTheme::Sunset => "#2d1f1f",
-            AppTheme::Forest => "#0d261f",
-        }
-    }
-    /// 卡片/容器背景色
-    pub(super) fn card_background(&self) -> &'static str {
-        match self {
-            AppTheme::Purple => "rgba(102, 126, 234, 0.15)",
-            AppTheme::Ocean => "rgba(0, 102, 255, 0.15)",
-            AppTheme::Sunset => "rgba(255, 107, 107, 0.15)",
-            AppTheme::Forest => "rgba(17, 153, 142, 0.15)",
-        }
-    }
     // ------------------------------------------------------------------------
     // 语义色 — 跨主题一致的语义色（danger/success/primary），避免散落 hex
     // ------------------------------------------------------------------------
@@ -113,10 +95,6 @@ impl AppTheme {
         font_size: &str,
     ) -> String {
         format!("{STYLE_BTN_BASE} background: {bg}; padding: {padding}; border-radius: {radius}; font-size: {font_size}; font-weight: 600;")
-    }
-    /// 危险 ghost 按钮（透明背景 + 红文字 + 红边框，用于清空等次要危险动作）
-    pub(super) fn btn_ghost_destructive(&self, padding: &str, font_size: &str) -> String {
-        format!("{STYLE_BTN_BASE} background: transparent; color: {}; border: 1px solid {}; padding: {padding}; border-radius: 10px; font-size: {font_size}; font-weight: 500;", self.color_danger(), self.color_danger())
     }
 
     // ------------------------------------------------------------------------

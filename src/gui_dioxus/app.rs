@@ -27,7 +27,7 @@ use super::store::{
     add_completed_download, get_history_items, persist_theme, reload_config, send_notification,
 };
 use super::theme::AppTheme;
-use super::theme::{BG_SUBTLE, TEXT_MUTED};
+use super::theme::TEXT_MUTED;
 use super::types::{
     AppState, BatchItemState, BatchState, CourseCollectionState, ErrorDisplay, VideoInfoDisplay,
 };
@@ -215,20 +215,21 @@ pub(super) fn AppComponent() -> Element {
         // 不走 asset!() —— 那条路要 dx CLI 做哈希重写，本项目构建是 cargo build。
         style { dangerous_inner_html: include_str!("../../assets/app.css") }
         div {
-            style: "font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 24px; background: {state.read().theme.background_color()}; min-height: 100vh; transition: background-color 0.3s ease;",
+            class: "app",
+            "data-theme": "{state.read().theme.css_name()}",
             div {
-                style: "display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 16px 20px; background: {state.read().theme.card_background()}; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);",
+                class: "header-card",
                 div {
-                    style: "display: flex; align-items: center; gap: 12px;",
+                    class: "brand-group",
                     div {
-                        style: "font-size: 22px; font-weight: 700; background: {state.read().theme.gradient()}; -webkit-background-clip: text; -webkit-text-fill-color: transparent;",
+                        class: "brand",
                         "🎬 X Video Downloader"
                     }
                 }
                 div {
-                    style: "display: flex; gap: 8px; align-items: center;",
+                    class: "header-right",
                     div {
-                        style: "display: flex; gap: 4px;",
+                        class: "swatches",
                         ThemeSwatch {
                             theme: AppTheme::Purple,
                             title: Some("紫色主题".to_string()),
@@ -283,7 +284,7 @@ pub(super) fn AppComponent() -> Element {
                                 }
                             }
                         },
-                        style: "padding: 4px 8px; background: transparent; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; cursor: pointer;",
+                        class: "btn-gear",
                         "⚙️"
                     }
                     // 历史记录按钮
@@ -292,11 +293,11 @@ pub(super) fn AppComponent() -> Element {
                             let current = state.read().show_history;
                             state.write().show_history = !current;
                         },
-                        style: "padding: 6px 10px; background: #f5f5f5; color: #666; border: none; border-radius: 16px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;",
+                        class: "btn-ghost-pill",
                         "📜 历史"
                     }
                     div {
-                        style: "font-size: 11px; color: {TEXT_MUTED}; padding: 4px 10px; background: {BG_SUBTLE}; border-radius: 16px;",
+                        class: "status-pill",
                         "{state.read().status_message}"
                     }
                 }
@@ -304,9 +305,9 @@ pub(super) fn AppComponent() -> Element {
 
             // URL 输入区
             div {
-                style: "padding: 24px; background: {state.read().theme.card_background()}; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.12); margin-bottom: 16px; transition: background-color 0.3s ease;",
+                class: "url-card",
                 div {
-                    style: "display: flex; align-items: center; height: 52px; border: 2px solid #e8e8e8; border-radius: 12px; padding-left: 16px; transition: all 0.3s ease;",
+                    class: "url-box",
                     UrlInput {
                         placeholder: "Paste video URL here... (支持批量，多个用空格或逗号分隔)".to_string(),
                         value: state.read().url.clone(),
@@ -316,24 +317,20 @@ pub(super) fn AppComponent() -> Element {
                     }
                 }
                 div {
-                    style: "font-size: 12px; color: #999; margin-top: 8px;",
+                    class: "url-hint",
                     "💡 支持 X.com, Twitter, TikTok, 抖音, Bilibili 等平台"
                 }
                 div {
-                    style: "display: flex; gap: 16px; height: 44px; margin-top: 12px;",
+                    class: "actions",
                     button {
                         onclick: move |_| trigger_fetch(),
-                        style: "width: 140px; background: {state.read().theme.gradient()}; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: all 0.3s ease;",
+                        class: "abtn abtn--fetch",
                         if state.read().is_fetching { "加载中..." } else { "📥 获取信息" }
                     }
                     button {
                         onclick: move |_| trigger_course(),
                         disabled: (course_action.pending() || state.read().is_logging_in).then_some("disabled"),
-                        style: if course_action.pending() || state.read().is_logging_in {
-                            "padding: 0 20px; background: #4a4a6a; color: #aaa; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: not-allowed;"
-                        } else {
-                            "padding: 0 20px; background: #6f5cff; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: all 0.3s ease;"
-                        },
+                        class: "abtn abtn--course",
                         if course_action.pending() { "⏳ 分析中..." } else { "📚 分析课程" }
                     }
                     button {
@@ -363,11 +360,7 @@ pub(super) fn AppComponent() -> Element {
                             });
                         },
                         disabled: (state.read().is_logging_in || course_action.pending()).then_some("disabled"),
-                        style: if state.read().is_logging_in || course_action.pending() {
-                            "padding: 0 20px; background: #8a6420; color: #ccc; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: not-allowed;"
-                        } else {
-                            "padding: 0 20px; background: #ffb547; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: all 0.3s ease;"
-                        },
+                        class: "abtn abtn--login",
                         if state.read().is_logging_in { "⏳ 登录窗口中..." }
                         else if course_action.pending() { "🔒 分析中..." }
                         else { "🔑 打开登录窗口" }
@@ -496,13 +489,13 @@ pub(super) fn AppComponent() -> Element {
                                 });
                             }
                         },
-                        style: "width: 110px; {state.read().theme.btn_success(\"0 18px\", \"10px\", \"14px\")}",
+                        class: "abtn abtn--download",
                         "⬇️ 下载"
                     }
                 }
                 // 次要动作:清空单独一行右对齐(ghost destructive 视觉,避免与主按钮混淆)
                 div {
-                    style: "display: flex; justify-content: flex-end; margin-top: 8px;",
+                    class: "clear-row",
                     button {
                         onclick: move |_| {
                             // 单事务写:5 个字段一次性提交,避免多次 state.write() micro-tx
@@ -514,7 +507,7 @@ pub(super) fn AppComponent() -> Element {
                             s.has_video_info = false;
                             s.course_collection_state = CourseCollectionState::default();
                         },
-                        style: "{state.read().theme.btn_ghost_destructive(\"8px 14px\", \"13px\")}",
+                        class: "btn-clear",
                         "🗑️ 清空"
                     }
                 }
