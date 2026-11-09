@@ -28,6 +28,7 @@
 |------|----------|
 | Issue tracker | `docs/agents/issue-tracker.md` |
 | Triage labels | `docs/agents/triage-labels.md` |
+| Domain docs | `docs/agents/domain.md` |
 | GitNexus | See `.claude/skills/gitnexus/*/` |
 
 # DNA（分档派 + 消灭派，2026-09-13 采纳）

@@ -370,6 +370,17 @@
   font-size: var(--font-xs);
 }
 
+/* 同一视频下过多次：折叠成一行 + 次数 */
+.hist-dup {
+  margin-left: 6px;
+  padding: 1px 6px;
+  background: #f0f0f0;
+  border-radius: 999px;
+  font-size: 10px;
+  color: #777;
+  vertical-align: middle;
+}
+
 /* 历史行右侧动作（打开页面 / 复制链接） */
 .hist-row-actions {
   display: flex;

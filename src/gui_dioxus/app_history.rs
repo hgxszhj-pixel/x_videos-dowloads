@@ -100,6 +100,23 @@ fn copy_to_clipboard(text: &str) -> bool {
     child.wait().map(|s| s.success()).unwrap_or(false)
 }
 
+/// 按 URL 折叠重复记录（同一个视频下过多次）。
+///
+/// 只在**显示层**折叠，不删历史数据 —— 每多下一次就多一条记录是事实，
+/// 但列表里没必要占 N 行；保留最新一条并带上「下过几次」的计数。
+/// 输入顺序即显示顺序（调用方已按时间倒序排好），先出现的算最新。
+pub(super) fn dedupe_by_url(items: Vec<HistoryItem>) -> Vec<(HistoryItem, usize)> {
+    let mut out: Vec<(HistoryItem, usize)> = Vec::new();
+    for item in items {
+        if let Some(slot) = out.iter_mut().find(|(kept, _)| kept.url == item.url) {
+            slot.1 += 1;
+        } else {
+            out.push((item, 1));
+        }
+    }
+    out
+}
+
 /// 把 `completed_at`（"YYYY-MM-DD HH:MM"）分到今天/昨天/本周/更早。
 /// 解析失败一律归「更早」，不 panic。
 fn date_bucket(completed_at: &str, today: chrono::NaiveDate) -> &'static str {
@@ -121,15 +138,15 @@ fn date_bucket(completed_at: &str, today: chrono::NaiveDate) -> &'static str {
 
 /// 按日期桶分组，返回固定顺序（今天/昨天/本周内/更早）的 (桶名, 条目)。
 fn grouped_by_date(
-    items: &[HistoryItem],
+    items: &[(HistoryItem, usize)],
     today: chrono::NaiveDate,
-) -> Vec<(&'static str, Vec<HistoryItem>)> {
+) -> Vec<(&'static str, Vec<(HistoryItem, usize)>)> {
     ["今天", "昨天", "本周内", "更早"]
         .into_iter()
         .map(|b| {
             let v = items
                 .iter()
-                .filter(|i| date_bucket(&i.completed_at, today) == b)
+                .filter(|(i, _)| date_bucket(&i.completed_at, today) == b)
                 .cloned()
                 .collect::<Vec<_>>();
             (b, v)
@@ -144,21 +161,25 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
     let mut filter = use_signal(|| None::<&'static str>);
 
     // 先把快照取出来：rsx 里多次 read() 会重复订阅，也拿不到可迭代的临时值
-    let all: Vec<HistoryItem> = state.read().history.iter().rev().cloned().collect();
+    // 同一个视频下过多次 → 显示层折叠成一行 + 次数，不删数据
+    let all: Vec<(HistoryItem, usize)> =
+        dedupe_by_url(state.read().history.iter().rev().cloned().collect());
 
-    // 按固定顺序统计各平台条数，只保留实际出现过的
+    let all_count = all.len();
+
+    // 按固定顺序统计各平台条数（按折叠后的行数算，跟列表看到的对得上）
     let mut groups: Vec<(&'static str, usize)> = Vec::new();
     for p in ["bilibili", "douyin", "x", "youtube", "tuling", "other"] {
-        let n = all.iter().filter(|i| platform_of(&i.url) == p).count();
+        let n = all.iter().filter(|(i, _)| platform_of(&i.url) == p).count();
         if n > 0 {
             groups.push((p, n));
         }
     }
 
     let sel = *filter.read();
-    let shown: Vec<HistoryItem> = all
+    let shown: Vec<(HistoryItem, usize)> = all
         .into_iter()
-        .filter(|i| sel.is_none_or(|p| platform_of(&i.url) == p))
+        .filter(|(i, _)| sel.is_none_or(|p| platform_of(&i.url) == p))
         .collect();
 
     rsx! {
@@ -200,7 +221,7 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
                 div {
                     class: "hist-filters",
                     Chip {
-                        label: format!("全部 {}", state.read().history.len()),
+                        label: format!("全部 {all_count}"),
                         active: sel.is_none(),
                         onclick: move |_| filter.set(None),
                     }
@@ -228,10 +249,10 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
                     {
                         div { class: "hist-date", "{bucket}" }
                         // 每个闭包都要一份自己的 url（move 会吃掉 item），所以在循环头里拆好
-                        for (item, url_open, url_copy, path) in items.into_iter().map(|i| {
+                        for (item, dup, url_open, url_copy, path) in items.into_iter().map(|(i, n)| {
                             let u = i.url.clone();
                             let p = i.file_path.clone();
-                            (i, u.clone(), u, p)
+                            (i, n, u.clone(), u, p)
                         }) {
                         div {
                             onclick: move |_| {
@@ -249,6 +270,9 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
                                 div {
                                     class: "hist-name",
                                     "{item.title}"
+                                    if dup > 1 {
+                                        span { class: "hist-dup", "×{dup}" }
+                                    }
                                 }
                                 div {
                                     class: "hist-meta",
@@ -327,6 +351,28 @@ mod tests {
         assert_eq!(date_bucket("2026-09-01 10:00", today), "更早");
         assert_eq!(date_bucket("", today), "更早");
         assert_eq!(date_bucket("garbage", today), "更早");
+    }
+
+    /// 折叠规则：同 URL 只留第一条（调用方按时间倒序给），并累计次数
+    #[test]
+    fn dedupe_by_url_keeps_newest_and_counts() {
+        let mk = |title: &str, url: &str| super::HistoryItem {
+            title: title.to_string(),
+            uploader: "u".to_string(),
+            duration: "1:00".to_string(),
+            completed_at: "2026-11-09 10:00".to_string(),
+            url: url.to_string(),
+            file_path: None,
+        };
+        let out = super::dedupe_by_url(vec![
+            mk("新的", "https://a/1"),
+            mk("别的", "https://b/2"),
+            mk("旧的", "https://a/1"),
+        ]);
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].0.title, "新的", "保留时间上第一条");
+        assert_eq!(out[0].1, 2, "同 URL 计数");
+        assert_eq!(out[1].1, 1);
     }
 
     /// 不存在的路径不能去开 Finder（会开一个无选择项的窗口，用户以为程序坏了）

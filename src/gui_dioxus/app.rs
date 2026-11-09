@@ -311,6 +311,18 @@ pub(super) fn AppComponent() -> Element {
                     file_path: Some("/Users/hgxszhj/Movies/demo-a.mp4".to_string()),
                 },
                 HistoryItem {
+                    // 同一个视频下过两次 —— 用来演示列表里的 ×2 折叠
+                    title: "演示 · 迈向工具箱总览（第 3 讲）".to_string(),
+                    uploader: "课程录像".to_string(),
+                    duration: "12:34".to_string(),
+                    completed_at: format!(
+                        "{} 08:05",
+                        (chrono::Local::now() - chrono::Duration::days(1)).format("%Y-%m-%d")
+                    ),
+                    url: "https://www.bilibili.com/video/BV1demoA".to_string(),
+                    file_path: Some("/Users/hgxszhj/Movies/demo-a.mp4".to_string()),
+                },
+                HistoryItem {
                     title: "演示 · 环境搭建与第一个工程（第 2 讲）".to_string(),
                     uploader: "课程录像".to_string(),
                     duration: "18:07".to_string(),
@@ -803,7 +815,12 @@ pub(super) fn AppComponent() -> Element {
                             "查看全部 →"
                         }
                     }
-                    for item in state.read().history.iter().take(3).cloned().collect::<Vec<_>>() {
+                    for (item, _) in super::app_history::dedupe_by_url(
+                        state.read().history.to_vec(),
+                    )
+                    .into_iter()
+                    .take(3)
+                    {
                         div {
                             class: "recent-row",
                             div {
