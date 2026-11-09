@@ -41,20 +41,67 @@ enum View {
     File,
 }
 
-/// 顶部导航的一个 Tab。
+/// 主题外壳：把四条 CSS 变量（--bg / --card-bg / --gradient / --accent）挂在外层 div 上。
+///
+/// 为什么要拆成四个组件、而不是一个 `div { style: "{theme.css_vars()}" }`：
+/// 实测 Dioxus 0.7.9 桌面端**同一节点上的 style 属性在值变化后不会被 patch**
+/// （首帧写进去的值一直留着，连 `background-color: #00ff00` 这种普通属性都不生效，
+/// 而同一个节点里的文本节点是正常更新的）。所以「换主题」不能靠改属性，只能靠
+/// **换节点**：四个组件类型不同 ⇒ 组件边界变化 ⇒ 旧子树卸载、新子树挂载。
+macro_rules! themed_frame {
+    ($name:ident, $theme:ident) => {
+        #[component]
+        fn $name(children: Element) -> Element {
+            let vars = AppTheme::$theme.css_vars();
+            rsx! {
+                div { class: "app", style: "{vars}", {children} }
+            }
+        }
+    };
+}
+themed_frame!(PurpleFrame, Purple);
+themed_frame!(OceanFrame, Ocean);
+themed_frame!(SunsetFrame, Sunset);
+themed_frame!(ForestFrame, Forest);
+
+#[component]
+fn ThemedFrame(theme: AppTheme, children: Element) -> Element {
+    if theme == AppTheme::Purple {
+        rsx! { PurpleFrame { {children} } }
+    } else if theme == AppTheme::Ocean {
+        rsx! { OceanFrame { {children} } }
+    } else if theme == AppTheme::Sunset {
+        rsx! { SunsetFrame { {children} } }
+    } else {
+        rsx! { ForestFrame { {children} } }
+    }
+}
+
+/// 顶部导航的一个 Tab。/// 顶部导航的一个 Tab。
 ///
 /// 选中态用 if/else 出两棵不同的树（而不是动态换 class）：本仓实测根节点属性在
 /// 换值时不一定被 patch，换成不同分支强制替换 DOM，选中态一定跟手。
 #[component]
+fn ActiveTab(label: String, onclick: EventHandler<MouseEvent>) -> Element {
+    rsx! {
+        button { class: "tab tab--active", onclick: move |e| onclick.call(e), "{label}" }
+    }
+}
+
+#[component]
+fn IdleTab(label: String, onclick: EventHandler<MouseEvent>) -> Element {
+    rsx! {
+        button { class: "tab", onclick: move |e| onclick.call(e), "{label}" }
+    }
+}
+
+#[component]
 fn Tab(label: String, active: bool, onclick: EventHandler<MouseEvent>) -> Element {
+    // 选中态同样不能靠改 class（同节点属性不 patch），换成不同组件 ⇒ 节点重建
     if active {
-        rsx! {
-            button { class: "tab tab--active", onclick: move |e| onclick.call(e), "{label}" }
-        }
+        rsx! { ActiveTab { label, onclick } }
     } else {
-        rsx! {
-            button { class: "tab", onclick: move |e| onclick.call(e), "{label}" }
-        }
+        rsx! { IdleTab { label, onclick } }
     }
 }
 
@@ -376,10 +423,9 @@ pub(super) fn AppComponent() -> Element {
         // 样式层：CSS 经 include_str! 编进二进制（静态注入，实测最稳）。
         // 不走 asset!() —— 那条路要 dx CLI 做哈希重写，本项目构建是 cargo build。
         style { dangerous_inner_html: include_str!("../../assets/app.css") }
-        div {
-            class: "app",
-            // 主题四条变量走根节点内联 style（CSS 里的 :root 只是兜底默认值）
-            style: "{state.read().theme.css_vars()}",
+        // 主题变量由 ThemedFrame 挂在外层 div 上（四个分支各一份常量表，
+        // 换主题时节点被替换而不是改属性 —— 详见该组件注释）
+        ThemedFrame { theme: state.read().theme.clone(),
             // ── 顶部栏：品牌 + 视图 Tab + File ──────────────────────────────
             div {
                 class: "appbar",
@@ -590,10 +636,6 @@ pub(super) fn AppComponent() -> Element {
                         class: "abtn abtn--download",
                         "⬇️ 下载"
                     }
-                }
-                // 次要动作:清空单独一行右对齐(ghost destructive 视觉,避免与主按钮混淆)
-                div {
-                    class: "clear-row",
                     button {
                         onclick: move |_| {
                             // 单事务写:5 个字段一次性提交,避免多次 state.write() micro-tx

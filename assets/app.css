@@ -430,77 +430,99 @@
 }
 .actions {
   display: flex;
-  gap: var(--space-4);
+  align-items: center;
+  gap: var(--space-2);
   height: 44px;
   margin-top: var(--space-3);
 }
 
 /* 主操作按钮（14px 一套，与 .btn 的 12px 胶囊区分开） */
+/* 按钮分三级：主行动（实心主题色）/ 次行动（描边）/ 低优先（无框文字）
+   之前四个按钮各一个颜色（渐变/强调/橙/绿），等于没有层级。 */
 .abtn {
-  color: #fff;
-  border: none;
+  height: 100%;
+  padding: 0 18px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-md);
+  color: #dfe9e6;
   font-weight: 600;
   font-size: var(--font-md);
   cursor: pointer;
   transition: var(--ease);
 }
 .abtn:hover:not(:disabled) {
-  filter: brightness(1.06);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 .abtn:active:not(:disabled) {
-  filter: brightness(0.94);
+  filter: brightness(0.92);
 }
 .abtn:disabled {
-  background: #4a4a6a;
-  color: #aaa;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #7c8f8a;
   cursor: not-allowed;
   box-shadow: none;
 }
-.abtn--fetch {
-  width: 140px;
+
+/* 主行动：获取信息 / 下载 —— 实心主题色，同一层级 */
+.abtn--fetch,
+.abtn--download {
+  width: auto;
+  border: none;
+  color: #fff;
   background: var(--gradient);
-  border-radius: var(--radius-md);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.22);
 }
-.abtn--course {
-  padding: 0 20px;
-  /* 之前写死 #6f5cff，绿色主题下是紫按钮 —— 现在跟主题走 */
-  background: var(--accent);
-  border-radius: var(--radius-md);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-}
-.abtn--login {
-  padding: 0 20px;
-  background: #ffb547;
-  border-radius: var(--radius-md);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+.abtn--fetch {
+  min-width: 132px;
 }
 .abtn--download {
-  width: 110px;
-  background: linear-gradient(135deg, var(--success) 0%, var(--success) 100%);
-  border-radius: var(--radius-md);
-  box-shadow: 0 4px 15px rgba(52, 168, 83, 0.4);
+  min-width: 104px;
+}
+.abtn--fetch:hover:not(:disabled),
+.abtn--download:hover:not(:disabled) {
+  filter: brightness(1.08);
 }
 
-/* 次要危险动作（清空）：透明底 + 红字红框 */
-.clear-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--space-2);
+/* 次行动：分析课程 —— 描边用主题强调色 */
+.abtn--course {
+  border-color: var(--accent);
+  color: #fff;
 }
+.abtn--course:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--accent);
+}
+
+/* 低优先：打开登录窗口 —— 无框文字按钮 */
+.abtn--login {
+  border-color: transparent;
+  color: #9fb3ad;
+}
+.abtn--login:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* 危险次要动作：清空 —— 靠右，红字无框 */
 .btn-clear {
+  margin-left: auto;
+  height: 100%;
+  padding: 0 12px;
   background: transparent;
-  color: var(--alert-red);
-  border: 1px solid var(--alert-red);
-  padding: var(--space-2) 14px;
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
+  color: var(--alert-red);
   font-size: 13px;
-  font-weight: 500;
   cursor: pointer;
   transition: var(--ease);
 }
 .btn-clear:hover {
   background: rgba(255, 68, 68, 0.12);
+  border-color: rgba(255, 68, 68, 0.4);
 }
 
 /* ---------------------------------------------------------------------------

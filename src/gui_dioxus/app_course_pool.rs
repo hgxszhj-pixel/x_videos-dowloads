@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use dioxus::prelude::*;
 
-use super::components::{CardShadow, CloseButton, WhiteCard};
+use super::components::{CardShadow, WhiteCard};
 use super::handlers::{course_download_pool_impl, CourseItemSlot, CourseItemStatus};
 use super::store::get_history_items;
 
@@ -202,9 +202,6 @@ pub(super) fn CoursePoolPanel(
                 div {
                     class: "cp-title",
                     "📚 课程池（已选 {state.read().course_collection_state.items.iter().filter(|i| i.selected).count()} / 共 {items_store.len()}）"
-                }
-                CloseButton {
-                    onclick: move |_| { state.write().course_collection_state.visible = false; },
                 }
             }
             // 全选/全不选 + 状态
