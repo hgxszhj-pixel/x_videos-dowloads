@@ -357,6 +357,19 @@
   word-break: break-all;
 }
 
+/* 课程池筛选行 + 空结果 */
+.cp-filters {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+.cp-empty {
+  padding: var(--space-4);
+  text-align: center;
+  color: #999;
+  font-size: var(--font-xs);
+}
+
 /* 历史页平台筛选 */
 .hist-filters {
   display: flex;
@@ -634,9 +647,9 @@
   font-weight: 600;
 }
 .cp-status {
-  flex: 1;
-  font-size: var(--font-sm);
+  font-size: var(--font-xs);
   color: #888;
+  margin-left: auto;
 }
 .cp-list {
   min-height: 360px;

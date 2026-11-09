@@ -73,6 +73,30 @@ pub(super) fn ThemeSwatch(
     }
 }
 
+/// 筛选 chip（历史页 / 课程池共用）：选中态同样不能靠改 class（同节点属性不 patch），拆两个组件换身份。
+#[component]
+pub(super) fn ActiveChip(label: String, onclick: EventHandler<MouseEvent>) -> Element {
+    rsx! {
+        button { class: "hist-chip hist-chip--active", onclick: move |e| onclick.call(e), "{label}" }
+    }
+}
+
+#[component]
+pub(super) fn IdleChip(label: String, onclick: EventHandler<MouseEvent>) -> Element {
+    rsx! {
+        button { class: "hist-chip", onclick: move |e| onclick.call(e), "{label}" }
+    }
+}
+
+#[component]
+pub(super) fn Chip(label: String, active: bool, onclick: EventHandler<MouseEvent>) -> Element {
+    if active {
+        rsx! { ActiveChip { label, onclick } }
+    } else {
+        rsx! { IdleChip { label, onclick } }
+    }
+}
+
 // ============================================================================
 // ErrorPanel — 结构化错误提示（icon + 类型 + message + suggestion + 重试）
 // ============================================================================

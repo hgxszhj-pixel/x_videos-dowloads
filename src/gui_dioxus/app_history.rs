@@ -6,7 +6,7 @@
 
 use dioxus::prelude::*;
 
-use super::components::{CardShadow, DestructivePillButton, WhiteCard};
+use super::components::{CardShadow, Chip, DestructivePillButton, WhiteCard};
 use super::store::clear_global_history;
 use super::types::{AppState, HistoryItem};
 
@@ -39,30 +39,6 @@ fn platform_label(p: &str) -> &'static str {
         "youtube" => "▶️ YouTube",
         "tuling" => "📚 知学云",
         _ => "🔗 其它",
-    }
-}
-
-/// 筛选 chip：选中态同样不能靠改 class（同节点属性不 patch），拆两个组件换身份。
-#[component]
-fn ActiveChip(label: String, onclick: EventHandler<MouseEvent>) -> Element {
-    rsx! {
-        button { class: "hist-chip hist-chip--active", onclick: move |e| onclick.call(e), "{label}" }
-    }
-}
-
-#[component]
-fn IdleChip(label: String, onclick: EventHandler<MouseEvent>) -> Element {
-    rsx! {
-        button { class: "hist-chip", onclick: move |e| onclick.call(e), "{label}" }
-    }
-}
-
-#[component]
-fn Chip(label: String, active: bool, onclick: EventHandler<MouseEvent>) -> Element {
-    if active {
-        rsx! { ActiveChip { label, onclick } }
-    } else {
-        rsx! { IdleChip { label, onclick } }
     }
 }
 

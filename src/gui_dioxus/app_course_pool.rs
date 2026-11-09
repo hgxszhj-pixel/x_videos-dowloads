@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use dioxus::prelude::*;
 
-use super::components::{CardShadow, WhiteCard};
+use super::components::{CardShadow, Chip, WhiteCard};
 use super::handlers::{course_download_pool_impl, CourseItemSlot, CourseItemStatus};
 use super::store::get_history_items;
 
@@ -85,6 +85,18 @@ fn status_display(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn matches_filter_covers_active_and_failed() {
+        assert!(matches_filter("downloading", "all"));
+        assert!(matches_filter("pending", "all"));
+        assert!(matches_filter("downloading", "active"));
+        assert!(matches_filter("resolving", "active"));
+        assert!(!matches_filter("pending", "active"));
+        assert!(!matches_filter("completed", "active"));
+        assert!(matches_filter("failed", "failed"));
+        assert!(!matches_filter("downloading", "failed"));
+    }
 
     /// 所有 6 个 status 必须命中已知分支(防止新增 status 时漏改 UI 显示)
     #[test]
@@ -185,6 +197,16 @@ mod tests {
     }
 }
 
+/// 列表筛选判定（纯函数，便于测试）。
+/// filter: "all" / "active"（解析中或下载中）/ "failed"
+fn matches_filter(status: &str, filter: &str) -> bool {
+    match filter {
+        "active" => matches!(status, "resolving" | "downloading"),
+        "failed" => status == "failed",
+        _ => true,
+    }
+}
+
 /// 课程池下载面板
 #[component]
 pub(super) fn CoursePoolPanel(
@@ -198,6 +220,16 @@ pub(super) fn CoursePoolPanel(
     // 不是默认 `Store<T, WriteSignal<T>>` —— 不能用 `Store<T>` 标注,会让编译器期望 `WriteSignal` lens。
     // 让编译器自动推断。per-item sub-store 上的字段访问器触发 reactive 订阅。
     let items_store = state.course_collection_state().items();
+
+    // 列表筛选：全部 / 进行中 / 失败。
+    // 只在 status 变化时重渲染（进度走 progress()，不是 status()），所以按状态过滤
+    // 不会把「每个进度 tick 都重建整列表」的代价带回来。
+    let mut filter = use_signal(|| "all".to_string());
+    let cur = filter.read().clone();
+    let visible: Vec<usize> = (0..items_store.len())
+        .filter(|i| matches_filter(&items_store.index(*i).status()(), &cur))
+        .collect();
+
     rsx! {
         WhiteCard {
             shadow: CardShadow::Elevated,
@@ -254,6 +286,18 @@ pub(super) fn CoursePoolPanel(
                     "{state.read().course_collection_state.status}"
                 }
             }
+            // 筛选：只影响列表显示，不动选中状态
+            div {
+                class: "cp-filters",
+                for (key, label) in [("all", "全部"), ("active", "进行中"), ("failed", "失败")] {
+                    Chip {
+                        key: "{key}",
+                        label: label.to_string(),
+                        active: cur == key,
+                        onclick: move |_| filter.set(key.to_string()),
+                    }
+                }
+            }
             // 列表
             //
             // 关键:`items_store.clone().index(idx)` 拿到 `Store<CourseItemDisplay>` sub-store
@@ -265,9 +309,15 @@ pub(super) fn CoursePoolPanel(
             //
             // 注:`Store::index(self, idx)` 消费 self,每次调用都需要 .clone()。
             // rsx! 不允许 for body 内 `let` 绑定(语法解析限制),所以每个属性位置直接构造 sub-store。
+            if visible.is_empty() && !items_store.is_empty() {
+                div {
+                    class: "cp-empty",
+                    "该筛选没有课节"
+                }
+            }
             div {
                 class: "cp-list",
-                for idx in 0..items_store.len() {
+                for idx in visible.iter().copied() {
                     // 字段访问器返回 sub-store,if 条件 / 算术需要 ()() 双括号。
                     // 仅在 active 状态显示进度条 — terminal (completed/failed/skipped/cancelled) 隐藏。
                     div {
