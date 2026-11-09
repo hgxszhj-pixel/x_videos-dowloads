@@ -29,7 +29,8 @@ use super::store::{
 use super::theme::AppTheme;
 use super::theme::TEXT_MUTED;
 use super::types::{
-    AppState, BatchItemState, BatchState, CourseCollectionState, ErrorDisplay, VideoInfoDisplay,
+    AppState, BatchItemState, BatchState, CourseCollectionState, CourseItemDisplay, ErrorDisplay,
+    VideoInfoDisplay,
 };
 
 /// 主应用组件
@@ -53,13 +54,40 @@ pub(super) fn AppComponent() -> Element {
     let mut theme_signal: Signal<AppTheme> = use_signal(|| state.read().theme.clone());
     use_context_provider(|| theme_signal);
 
-    // 验收钩子：XVD_GUI_VIEW=settings|history 启动即打开对应面板。
+    // 验收钩子：XVD_GUI_VIEW=settings|history|course 启动即打开对应面板。
     // 纯 UI 侧开关，用来在「不能点鼠标」的环境里截图核对面板样式；不设该变量时行为不变。
+    // course 会塞 3 条演示课节（pending/downloading/completed），只为把列表渲染出来。
     use_hook(move || {
         let mut st = state;
         match std::env::var("XVD_GUI_VIEW").unwrap_or_default().as_str() {
             "settings" => st.write().show_settings = true,
             "history" => st.write().show_history = true,
+            "course" => {
+                let demo = |index: u32, title: &str, status: &str| {
+                    let mut it = CourseItemDisplay {
+                        index,
+                        title: title.to_string(),
+                        selected: index != 3,
+                        status: status.to_string(),
+                        ..Default::default()
+                    };
+                    if status == "downloading" {
+                        it.progress = 0.42;
+                        it.speed = "6.42 MiB/s".to_string();
+                        it.total_bytes = 574_029_612;
+                        it.downloaded_bytes = 241_092_437;
+                    }
+                    it
+                };
+                let mut cc = st.write();
+                cc.course_collection_state.items = vec![
+                    demo(1, "第 1 讲 · 课程导论与学习路径", "pending"),
+                    demo(2, "第 2 讲 · 环境搭建与第一个工程", "downloading"),
+                    demo(3, "第 3 讲 · 逆向工具链总览", "completed"),
+                ];
+                cc.course_collection_state.status = "已解析 3 个课节（演示数据）".to_string();
+                cc.course_collection_state.visible = true;
+            }
             _ => {}
         }
     });

@@ -15,7 +15,7 @@ use dioxus::prelude::*;
 use super::components::{CardShadow, CloseButton, WhiteCard};
 use super::handlers::{course_download_pool_impl, CourseItemSlot, CourseItemStatus};
 use super::store::get_history_items;
-use super::theme::{BORDER_DEFAULT, TEXT_MUTED, TEXT_PRIMARY};
+
 use super::types::{
     format_size_fraction, format_speed, AppState, AppStateStoreExt, CourseCollectionStateStoreExt,
     CourseItemDisplayStoreExt,
@@ -198,9 +198,9 @@ pub(super) fn CoursePoolPanel(
         WhiteCard {
             shadow: CardShadow::Elevated,
             div {
-                style: "display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;",
+                class: "cp-header",
                 div {
-                    style: "font-size: 18px; font-weight: 700; color: {TEXT_PRIMARY};",
+                    class: "cp-title",
                     "📚 课程池（已选 {state.read().course_collection_state.items.iter().filter(|i| i.selected).count()} / 共 {items_store.len()}）"
                 }
                 CloseButton {
@@ -209,7 +209,7 @@ pub(super) fn CoursePoolPanel(
             }
             // 全选/全不选 + 状态
             div {
-                style: "display: flex; gap: 12px; margin-bottom: 10px; align-items: center;",
+                class: "cp-toolbar",
                 button {
                     onclick: move |_| {
                         let mut cc = state.write();
@@ -217,7 +217,7 @@ pub(super) fn CoursePoolPanel(
                             item.selected = true;
                         }
                     },
-                    style: "padding: 6px 14px; background: {state.read().theme.gradient()}; color: white; border: none; border-radius: 8px; font-size: 13px;",
+                    class: "cp-btn cp-btn--primary",
                     "全选"
                 }
                 button {
@@ -227,7 +227,7 @@ pub(super) fn CoursePoolPanel(
                             item.selected = false;
                         }
                     },
-                    style: "padding: 6px 14px; background: #f5f5f5; color: #444; border: none; border-radius: 8px; font-size: 13px;",
+                    class: "cp-btn cp-btn--muted",
                     "全不选"
                 }
                 // P-3 (2026-08-29): 覆盖已下载开关 — 默认关闭(跳过已存在),开启时全部覆盖重下
@@ -237,14 +237,10 @@ pub(super) fn CoursePoolPanel(
                         cc.course_collection_state.overwrite_existing =
                             !cc.course_collection_state.overwrite_existing;
                     },
-                    style: {
-                        let overwrite = state.read().course_collection_state.overwrite_existing;
-                        let bg = if overwrite { "#ff7a45" } else { "#f5f5f5" };
-                        let fg = if overwrite { "white" } else { "#444" };
-                        let weight = if overwrite { "600" } else { "400" };
-                        format!(
-                            "padding: 6px 14px; background: {bg}; color: {fg}; border: none; border-radius: 8px; font-size: 13px; font-weight: {weight};"
-                        )
+                    class: if state.read().course_collection_state.overwrite_existing {
+                        "cp-btn cp-btn--warn"
+                    } else {
+                        "cp-btn cp-btn--muted"
                     },
                     if state.read().course_collection_state.overwrite_existing {
                         "🔄 覆盖已下载 (开)"
@@ -253,7 +249,7 @@ pub(super) fn CoursePoolPanel(
                     }
                 }
                 div {
-                    style: "flex: 1; font-size: 12px; color: {TEXT_MUTED};",
+                    class: "cp-status",
                     "{state.read().course_collection_state.status}"
                 }
             }
@@ -269,13 +265,13 @@ pub(super) fn CoursePoolPanel(
             // 注:`Store::index(self, idx)` 消费 self,每次调用都需要 .clone()。
             // rsx! 不允许 for body 内 `let` 绑定(语法解析限制),所以每个属性位置直接构造 sub-store。
             div {
-                style: "min-height: 360px; max-height: calc(100vh - 480px); overflow-y: auto; border: 1px solid {BORDER_DEFAULT}; border-radius: 10px;",
+                class: "cp-list",
                 for idx in 0..items_store.len() {
                     // 字段访问器返回 sub-store,if 条件 / 算术需要 ()() 双括号。
                     // 仅在 active 状态显示进度条 — terminal (completed/failed/skipped/cancelled) 隐藏。
                     div {
                         key: "{idx}",
-                        style: "display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid {BORDER_DEFAULT}; font-size: 13px; color: {TEXT_PRIMARY};",
+                        class: "cp-row",
                         input {
                             r#type: "checkbox",
                             checked: items_store.index(idx).selected(),
@@ -287,15 +283,15 @@ pub(super) fn CoursePoolPanel(
                             },
                         }
                         span {
-                            style: "min-width: 32px; color: {TEXT_MUTED};",
+                            class: "cp-idx",
                             "{items_store.index(idx).index()}"
                         }
                         span {
-                            style: "flex: 1;",
+                            class: "cp-name",
                             "{items_store.index(idx).title()}"
                         }
                         span {
-                            style: "font-size: 11px; color: {TEXT_MUTED}; width: 100px; text-align: right; flex-shrink: 0;",
+                            class: "cp-state",
                             "{status_display(&items_store.index(idx).status()())}"
                         }
                         // P3-1:per-item 进度条 + 速度/大小/ETA — 仅 active 状态显示
@@ -303,21 +299,22 @@ pub(super) fn CoursePoolPanel(
                             || items_store.index(idx).status()() == "downloading"
                         {
                             div {
-                                style: "width: 90px; height: 6px; background: #e0e0e0; border-radius: 3px; overflow: hidden;",
+                                class: "cp-track",
                                 div {
-                                    style: "height: 100%; width: {items_store.index(idx).progress()() * 100.0}%; background: {state.read().theme.gradient()}; transition: width 0.3s ease;",
+                                    class: "cp-fill",
+                                    style: "width: {items_store.index(idx).progress()() * 100.0}%;",
                                 }
                             }
                             // 详细信息行:速度 + 大小分数(仅 total_bytes 已知时显示,避免 6.42 MiB/s + 0 B 误导)
                             div {
-                                style: "display: flex; gap: 10px; padding-left: 42px; font-size: 10px; color: {TEXT_MUTED}; white-space: nowrap;",
+                                class: "cp-detail",
                                 span {
-                                    style: "min-width: 60px;",
+                                    class: "cp-speed",
                                     "{items_store.index(idx).speed()}"
                                 }
                                 if items_store.index(idx).total_bytes()() > 0 {
                                     span {
-                                        style: "min-width: 130px;",
+                                        class: "cp-size",
                                         "{format_size_fraction(items_store.index(idx).downloaded_bytes()(), items_store.index(idx).total_bytes()())}"
                                     }
                                 }
@@ -328,7 +325,7 @@ pub(super) fn CoursePoolPanel(
             }
             // 启动下载
             div {
-                style: "display: flex; gap: 12px; margin-top: 12px;",
+                class: "cp-footer",
                 button {
                     // P3-2:下载中禁用启动按钮,避免双击触发第二轮 download pool
                     disabled: state.read().is_downloading,
@@ -484,7 +481,7 @@ pub(super) fn CoursePoolPanel(
                             state_for_task.write().status_message = summary;
                         });
                     },
-                    style: "padding: 10px 20px; background: {state.read().theme.gradient()}; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: 600;",
+                    class: "cp-start",
                     if state.read().is_downloading {
                         "⏳ 下载中..."
                     } else {
