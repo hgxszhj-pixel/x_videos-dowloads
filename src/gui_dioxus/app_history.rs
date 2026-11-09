@@ -42,6 +42,43 @@ fn platform_label(p: &str) -> &'static str {
     }
 }
 
+/// 把 `completed_at`（"YYYY-MM-DD HH:MM"）分到今天/昨天/本周/更早。
+/// 解析失败一律归「更早」，不 panic。
+fn date_bucket(completed_at: &str, today: chrono::NaiveDate) -> &'static str {
+    let date_part = completed_at.get(..10).unwrap_or("");
+    let Ok(d) = chrono::NaiveDate::parse_from_str(date_part, "%Y-%m-%d") else {
+        return "更早";
+    };
+    let days = (today - d).num_days();
+    if days <= 0 {
+        "今天"
+    } else if days == 1 {
+        "昨天"
+    } else if days <= 7 {
+        "本周内"
+    } else {
+        "更早"
+    }
+}
+
+/// 按日期桶分组，返回固定顺序（今天/昨天/本周内/更早）的 (桶名, 条目)。
+fn grouped_by_date(
+    items: &[HistoryItem],
+    today: chrono::NaiveDate,
+) -> Vec<(&'static str, Vec<HistoryItem>)> {
+    ["今天", "昨天", "本周内", "更早"]
+        .into_iter()
+        .map(|b| {
+            let v = items
+                .iter()
+                .filter(|i| date_bucket(&i.completed_at, today) == b)
+                .cloned()
+                .collect::<Vec<_>>();
+            (b, v)
+        })
+        .collect()
+}
+
 /// 历史记录面板
 #[component]
 pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
@@ -127,7 +164,12 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
                 }
                 div {
                     class: "hist-list",
-                    for item in shown.iter().cloned() {
+                    for (bucket, items) in grouped_by_date(&shown, chrono::Local::now().date_naive())
+                        .into_iter()
+                        .filter(|(_, v)| !v.is_empty())
+                    {
+                        div { class: "hist-date", "{bucket}" }
+                        for item in items {
                         div {
                             onclick: move |_| {
                                 // 点击历史记录 → 回填 URL
@@ -153,6 +195,7 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -160,7 +203,19 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
 
 #[cfg(test)]
 mod tests {
-    use super::platform_of;
+    use super::{date_bucket, platform_of};
+
+    /// 分桶边界：今天/昨天/7 天内/更早，解析失败不能 panic
+    #[test]
+    fn date_bucket_splits_today_yesterday_week_older() {
+        let today = chrono::NaiveDate::from_ymd_opt(2026, 11, 9).unwrap();
+        assert_eq!(date_bucket("2026-11-09 10:00", today), "今天");
+        assert_eq!(date_bucket("2026-11-08 23:59", today), "昨天");
+        assert_eq!(date_bucket("2026-11-05 10:00", today), "本周内");
+        assert_eq!(date_bucket("2026-09-01 10:00", today), "更早");
+        assert_eq!(date_bucket("", today), "更早");
+        assert_eq!(date_bucket("garbage", today), "更早");
+    }
 
     /// 平台判定是纯字符串匹配，写错了会让筛选静默分错组 —— 锁住常见 host 形态
     #[test]

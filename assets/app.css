@@ -370,6 +370,15 @@
   font-size: var(--font-xs);
 }
 
+/* 历史页日期分组标题 */
+.hist-date {
+  font-size: var(--font-xs);
+  font-weight: 700;
+  color: #888;
+  margin: var(--space-3) 0 var(--space-1);
+  padding-left: 2px;
+}
+
 /* 历史页平台筛选 */
 .hist-filters {
   display: flex;
