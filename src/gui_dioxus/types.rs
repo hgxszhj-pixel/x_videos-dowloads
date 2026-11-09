@@ -13,6 +13,9 @@ pub(super) struct HistoryItem {
     pub(super) duration: String,
     pub(super) completed_at: String,
     pub(super) url: String,
+    /// 落盘路径（核心 HistoryEntry.file_path）。历史文件里可能没有（老记录/失败记录），
+    /// 所以是 Option；没有就禁用「打开所在文件夹」。
+    pub(super) file_path: Option<String>,
 }
 
 /// Video info for display

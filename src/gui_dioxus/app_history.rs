@@ -49,6 +49,30 @@ fn is_http_url(url: &str) -> bool {
     l.starts_with("http://") || l.starts_with("https://")
 }
 
+/// 在 Finder 里定位文件的结果。
+#[derive(Debug, PartialEq)]
+enum Reveal {
+    Opened,
+    /// 路径为空或文件已不在（被移走/删除）—— 不要去开一个空窗口
+    Missing,
+    Failed,
+}
+
+/// 在 Finder 里定位到文件（`open -R`）。
+fn reveal_in_finder(path: &str) -> Reveal {
+    if path.is_empty() || !std::path::Path::new(path).exists() {
+        return Reveal::Missing;
+    }
+    match std::process::Command::new("open")
+        .arg("-R")
+        .arg(path)
+        .spawn()
+    {
+        Ok(_) => Reveal::Opened,
+        Err(_) => Reveal::Failed,
+    }
+}
+
 /// 用系统默认浏览器打开视频页面。
 fn open_in_browser(url: &str) {
     if !is_http_url(url) {
@@ -204,9 +228,10 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
                     {
                         div { class: "hist-date", "{bucket}" }
                         // 每个闭包都要一份自己的 url（move 会吃掉 item），所以在循环头里拆好
-                        for (item, url_open, url_copy) in items.into_iter().map(|i| {
+                        for (item, url_open, url_copy, path) in items.into_iter().map(|i| {
                             let u = i.url.clone();
-                            (i, u.clone(), u)
+                            let p = i.file_path.clone();
+                            (i, u.clone(), u, p)
                         }) {
                         div {
                             onclick: move |_| {
@@ -241,6 +266,29 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
                                     },
                                     "↗"
                                 }
+                                if path.is_some() {
+                                    button {
+                                        class: "hist-act",
+                                        title: "在 Finder 中显示",
+                                        onclick: move |e: MouseEvent| {
+                                            e.stop_propagation();
+                                            if let Some(ref p) = path {
+                                                match reveal_in_finder(p) {
+                                                    Reveal::Opened => {}
+                                                    Reveal::Missing => {
+                                                        state.write().status_message =
+                                                            "文件已不在原位置（可能被移动或删除）".to_string();
+                                                    }
+                                                    Reveal::Failed => {
+                                                        state.write().status_message =
+                                                            "打开所在文件夹失败".to_string();
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "📁"
+                                    }
+                                }
                                 button {
                                     class: "hist-act",
                                     title: "复制链接",
@@ -267,7 +315,7 @@ pub(super) fn HistoryPanel(state: Store<AppState>) -> Element {
 
 #[cfg(test)]
 mod tests {
-    use super::{date_bucket, is_http_url, platform_of};
+    use super::{date_bucket, is_http_url, platform_of, reveal_in_finder, Reveal};
 
     /// 分桶边界：今天/昨天/7 天内/更早，解析失败不能 panic
     #[test]
@@ -279,6 +327,16 @@ mod tests {
         assert_eq!(date_bucket("2026-09-01 10:00", today), "更早");
         assert_eq!(date_bucket("", today), "更早");
         assert_eq!(date_bucket("garbage", today), "更早");
+    }
+
+    /// 不存在的路径不能去开 Finder（会开一个无选择项的窗口，用户以为程序坏了）
+    #[test]
+    fn reveal_reports_missing_without_spawning() {
+        assert_eq!(reveal_in_finder(""), Reveal::Missing);
+        assert_eq!(
+            reveal_in_finder("/tmp/xvd-definitely-not-here-12345.mp4"),
+            Reveal::Missing
+        );
     }
 
     /// 只放 http/https 出去：历史 JSON 可被手改，不能让 open 执行 file:// 或自定义 scheme

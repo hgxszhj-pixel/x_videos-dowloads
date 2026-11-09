@@ -82,6 +82,10 @@ pub(super) fn get_history_items() -> Vec<HistoryItem> {
                         duration,
                         completed_at,
                         url: e.url.clone(),
+                        file_path: e
+                            .file_path
+                            .as_ref()
+                            .map(|p| p.to_string_lossy().to_string()),
                     }
                 })
                 .collect();

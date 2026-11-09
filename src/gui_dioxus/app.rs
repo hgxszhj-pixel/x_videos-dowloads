@@ -308,6 +308,7 @@ pub(super) fn AppComponent() -> Element {
                     duration: "12:34".to_string(),
                     completed_at: format!("{} 10:12", chrono::Local::now().format("%Y-%m-%d")),
                     url: "https://www.bilibili.com/video/BV1demoA".to_string(),
+                    file_path: Some("/Users/hgxszhj/Movies/demo-a.mp4".to_string()),
                 },
                 HistoryItem {
                     title: "演示 · 环境搭建与第一个工程（第 2 讲）".to_string(),
@@ -318,6 +319,7 @@ pub(super) fn AppComponent() -> Element {
                         (chrono::Local::now() - chrono::Duration::days(1)).format("%Y-%m-%d")
                     ),
                     url: "https://www.douyin.com/video/7400000000000000001".to_string(),
+                    file_path: Some("/Users/hgxszhj/Movies/demo-b.mp4".to_string()),
                 },
                 HistoryItem {
                     title: "演示 · 课程导论与学习路径（第 1 讲）".to_string(),
@@ -328,6 +330,7 @@ pub(super) fn AppComponent() -> Element {
                         (chrono::Local::now() - chrono::Duration::days(3)).format("%Y-%m-%d")
                     ),
                     url: "https://x.com/demo/status/1234567890".to_string(),
+                    file_path: None,
                 },
             ];
         }
