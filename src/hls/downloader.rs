@@ -1219,9 +1219,13 @@ mod tests {
     /// `TraceStage::start("hls_*")`,对应的 `*_done` 事件就消失 → 必红。
     // 属性顺序必须是 `#[serial]` 在外、`#[tokio::test]` 在内(与 src/core/trace.rs 一致)。
     // 反过来写时 `#[tokio::test]` 先展开,`#[serial]` 落到生成函数的**内层**,
-    // 拿不到全局串行锁 ⇒ 本用例会与 `core::trace::tests::*` 并发跑,
-    // 两者都写全局 `X_VIDEOS_TRACE_DIR` ⇒ trace 文件互相污染
-    // (实测症状:`test_trace_step_raii` 读到 `hls_manifest` 而不是 `sleep_step`)。
+    // 拿不到全局串行锁 ⇒ 本用例会与 `core::trace::tests::*` 并发跑。
+    //
+    // **2026-11-28 更新**:当年补 `#[serial]` 的根因是「两者都写全局
+    // `X_VIDEOS_TRACE_DIR` ⇒ trace 文件互相污染」(症状:`test_trace_step_raii`
+    // 读到 `hls_manifest` 而不是 `sleep_step`)。现在 trace 的 session 栈与目录
+    // 在**测试构建里已改成 thread-local** ⇒ 并行用例不再互相踩 ⇒ 这条
+    // `#[serial]` 理论上已冗余;留着只是更保险(别急着删)。
     #[serial]
     #[tokio::test]
     async fn test_hls_download_emits_four_leaf_stage_events() {
@@ -1284,7 +1288,7 @@ mod tests {
                 .as_nanos()
         ));
         std::fs::create_dir_all(&trace_dir).unwrap();
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &trace_dir);
+        crate::core::trace::set_test_trace_dir(trace_dir.clone());
         let session_id = crate::core::trace::trace_session_open("hls-stage").await;
 
         let out_dir = tempfile::tempdir().unwrap();
@@ -1363,6 +1367,5 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&trace_dir);
-        std::env::remove_var("X_VIDEOS_TRACE_DIR");
     }
 }

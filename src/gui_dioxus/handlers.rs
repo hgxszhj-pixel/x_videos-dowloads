@@ -961,35 +961,38 @@ mod resolve_order_tests {
     use super::*;
     use serial_test::serial;
 
-    /// 把 trace 输出重定向到临时目录,返回原来的 env 值(结束时还原)。
+    /// 把 trace 输出重定向到临时目录,返回**本线程**原来的覆盖值(结束时还原)。
     ///
-    /// **为什么必须**(两个独立原因):
+    /// **为什么必须**:
     /// 1. 用户真实 trace 目录 `~/.local/share/x_videos-dowloads-trace/` 是
     ///    perf 基线的采集源(`scripts/install_perf_baseline.sh`),
     ///    测试往里写事件 = 污染基线;
     /// 2. `resolve_items_serially` 会发 `resolver_try` 事件,而 `trace_event`
     ///    写入的是**当前最内层 session**。若此刻另一个测试正开着 trace session,
-    ///    这些事件会落进**别人的** session 文件 ⇒ 那个测试的行数断言被撑破
-    ///    (实测 release 模式下 `test_integration_4_fault_points` 因此失败)。
+    ///    这些事件会落进**别人的** session 文件 ⇒ 那个测试的行数断言被撑破。
     ///
-    /// 配合 `#[serial]`:trace.rs 里的测试全部是 `#[serial]`,标记本模块后
-    /// 两个模块的测试**互斥**执行,不存在"别人的 session 正开着"的窗口。
-    fn redirect_trace_dir(tag: &str) -> Option<std::ffi::OsString> {
+    /// **2026-11-28 改动**:原来用的是 `std::env::set_var("X_VIDEOS_TRACE_DIR", …)`。
+    /// env var 是**进程全局**的,而 `std::env::set_var` 在 Unix 上**不是线程安全的**
+    /// (它改全局 `environ`,别的线程同时在 `getenv`)⇒ 并行测试仍会互相踩。
+    /// 现在改用 `core::trace` 的 **thread-local** 覆盖(`set_test_trace_dir`),
+    /// 每个用例各写各的线程 ⇒ 不存在"别人的 session 正开着"的窗口,
+    /// **`#[serial]` 也就不必依赖**了(保留只是更保险)。
+    fn redirect_trace_dir(tag: &str) -> Option<std::path::PathBuf> {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let tmp = std::env::temp_dir().join(format!("resolve-order-test-{tag}-{nanos}"));
-        let prev = std::env::var_os("X_VIDEOS_TRACE_DIR");
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        let prev = crate::core::trace::take_test_trace_dir();
+        crate::core::trace::set_test_trace_dir(tmp);
         prev
     }
 
-    fn restore_trace_dir(prev: Option<std::ffi::OsString>) {
-        match prev {
-            Some(v) => std::env::set_var("X_VIDEOS_TRACE_DIR", v),
-            None => std::env::remove_var("X_VIDEOS_TRACE_DIR"),
+    fn restore_trace_dir(prev: Option<std::path::PathBuf>) {
+        if let Some(p) = prev {
+            crate::core::trace::set_test_trace_dir(p);
         }
+        // prev 为 None 时:take_test_trace_dir 已经把覆盖清空了,无需再动
     }
 
     fn item(i: usize) -> CourseItemDisplay {

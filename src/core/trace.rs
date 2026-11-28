@@ -11,6 +11,7 @@
 //!
 //! 参考 docs/dna/trace-schema.md 的 5 元组 schema + 4 故障点规范。
 
+#[cfg(not(test))]
 use std::sync::LazyLock;
 use std::time::Instant;
 
@@ -64,19 +65,54 @@ struct TraceSessionState {
 /// session;每个 session 的 `session_close` 写回**它自己**的文件(按 id 找回,
 /// 不是 pop —— 嵌套 close 顺序未必是栈序)。
 ///
-/// 用 std::sync::Mutex + std::fs::File 同步写,确保 RAII Drop 可直接落盘,事件顺序严格匹配代码顺序。
+// 生产构建:全局 session 栈(用 std::sync::Mutex + std::fs::File 同步写,
+// 确保 RAII Drop 可直接落盘,事件顺序严格匹配代码顺序)。
+// 测试构建改用下面的 thread_local 版本(原因见 TEST_SESSIONS 的注释)。
+#[cfg(not(test))]
 static SESSIONS: LazyLock<std::sync::Mutex<Vec<TraceSessionState>>> =
     LazyLock::new(|| std::sync::Mutex::new(Vec::new()));
+
+// **测试态**的 session 栈:改成 **thread-local**。
+//
+// 为什么测试态要跟生产不一样(2026-11-28):
+// - 生产是**单流程**(一次下载一个 session 栈),全局栈是对的。
+// - 测试是**多流程并行**:`cargo test` 每个用例一个线程,而 `#[tokio::test]` 默认
+//   current_thread runtime ⇒ 用例体跑在自己的线程上。此时全局栈 + 全局
+//   `X_VIDEOS_TRACE_DIR` env 会让**并行用例互相踩**:
+//   用例 A 开 session、用例 B 改 env、随后 A 的 `current_session_id()` 拿到 B 的
+//   session ⇒ A 的事件写进 B 的文件 ⇒ `test_trace_step_raii` 断言 `lines[1] == "sleep_step"`
+//   读到别的用例的 step(实测症状:读到 `hls_manifest` / `hls_merge`)。
+// - 换成 thread-local 后:并行用例各写各的线程 ⇒ 栈、env、文件三者天然对齐。
+//   `#[tokio::test]` 的 current_thread runtime 让用例内 `tokio::spawn` 的子任务
+//   **仍在同一线程** ⇒ 用例内 spawn 的埋点照样能看到本用例的 session(不丢事件)。
+//
+// **生产构建语义完全不变**(cfg(not(test)) 分支就是原来的全局 Mutex)。
+#[cfg(test)]
+thread_local! {
+    static TEST_SESSIONS: std::cell::RefCell<Vec<TraceSessionState>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
 
 /// 访问全局 session 栈。
 ///
 /// poison-tolerant(`unwrap_or_else(|e| e.into_inner())`):trace 是**旁路**埋点,
 /// 一次 panic 不应该让后续所有 trace 永久失效(旧实现对 SESSION_ID 用 `expect` 会直接 panic)。
 fn with_sessions<R>(f: impl FnOnce(&mut Vec<TraceSessionState>) -> R) -> R {
-    let mut guard = SESSIONS
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    f(&mut guard)
+    #[cfg(not(test))]
+    {
+        let mut guard = SESSIONS
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        f(&mut guard)
+    }
+    #[cfg(test)]
+    {
+        // RefCell 而非 Mutex:测试态不再跨线程共享,borrow 冲突会立刻炸(而不是静默等待)。
+        TEST_SESSIONS.with(|sessions| {
+            let mut borrow = sessions.borrow_mut();
+            f(&mut borrow)
+        })
+    }
 }
 
 /// 当前(**最内层**)session 的 id;栈空时返回空串(事件走 no-session fallback)。
@@ -114,29 +150,92 @@ fn session_opened_at(session_id: &str) -> Option<Instant> {
     })
 }
 
-/// trace 根目录(可被环境变量覆盖,便于测试用 tmpdir)
-fn trace_root() -> std::path::PathBuf {
-    if let Ok(custom) = std::env::var("X_VIDEOS_TRACE_DIR") {
-        return std::path::PathBuf::from(custom);
-    }
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
-    std::path::PathBuf::from(home)
-        .join(".local")
-        .join("share")
-        .join("x_videos-dowloads-trace")
+// **测试态**的 trace 目录覆盖(thread-local)——替代全局 env var。
+//
+// 2026-11-28:env var 是**进程全局**的,`cargo test` 并行跑时用例 A 设的目录会被
+// 用例 B 改掉 ⇒ A 的文件落到 B 的目录 / B 的 session 栈被 A 的事件污染。
+// 改成 thread-local 后,每个用例(=每个线程)各用各的目录。
+#[cfg(test)]
+thread_local! {
+    static TEST_TRACE_DIR: std::cell::RefCell<Option<std::path::PathBuf>> =
+        const { std::cell::RefCell::new(None) };
 }
 
-/// 生成 ULID-like 26 字符 session_id(时间戳 + 随机后缀)
+/// **仅测试构建**:设置**本线程**的 trace 目录(替代 `set_var("X_VIDEOS_TRACE_DIR")`)。
+///
+/// 用法:`set_test_trace_dir(tmp.clone());`
+#[cfg(test)]
+pub fn set_test_trace_dir(dir: impl Into<std::path::PathBuf>) {
+    TEST_TRACE_DIR.with(|slot| *slot.borrow_mut() = Some(dir.into()));
+}
+
+/// **仅测试构建**:取走**本线程**当前的 trace 目录覆盖(并清空)。
+///
+/// 用于「临时改目录 → 用完还原」的守卫模式:
+/// ```ignore
+/// let prev = take_test_trace_dir();
+/// set_test_trace_dir(tmp);
+/// // ... 测试 ...
+/// if let Some(p) = prev { set_test_trace_dir(p); }   // prev 为 None 时已被清空
+/// ```
+#[cfg(test)]
+pub fn take_test_trace_dir() -> Option<std::path::PathBuf> {
+    TEST_TRACE_DIR.with(|slot| slot.borrow_mut().take())
+}
+
+/// trace 根目录(可被环境变量覆盖,便于测试用 tmpdir)
+fn trace_root() -> std::path::PathBuf {
+    // 测试态:thread-local 覆盖优先(见 set_test_trace_dir 的说明);
+    // **没覆盖也绝不落到 $HOME** —— 那是 perf 基线的采集源
+    // (`install_perf_baseline.sh` 会把 no-session fallback 拷进 baseline),
+    // 测试写进去会直接污染性能判决。
+    #[cfg(test)]
+    {
+        let dir = TEST_TRACE_DIR.with(|slot| slot.borrow().clone());
+        dir.unwrap_or_else(|| std::env::temp_dir().join("x_videos-dowloads-trace-test"))
+    }
+    #[cfg(not(test))]
+    {
+        if let Ok(custom) = std::env::var("X_VIDEOS_TRACE_DIR") {
+            return std::path::PathBuf::from(custom);
+        }
+        let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
+        std::path::PathBuf::from(home)
+            .join(".local")
+            .join("share")
+            .join("x_videos-dowloads-trace")
+    }
+}
+
+/// 生成 session_id: `<prefix>` + 16 位 Crockford base32(时间/进程/序号混合)
+///
+/// **不是 ULID**:没有「字典序=时间序」的性质 —— id 以 prefix 开头,后面才是混合位。
+/// `scripts/eval_trace.py` / `heuristic_judge_trace.py` / `trace_link.py` 都只把它当
+/// 不透明串处理(不解析格式),但人肉 grep 时**不要**指望字典序能排序时间。
+///
+/// **2026-11-28 修复**:`nanos` 取自 `subsec_nanos()`(平台分辨率可能只有 ~1ms),
+/// 原来「随机部分」完全由 `(nanos, ts_ms)` 推导 ⇒ **同一毫秒内开的两个 session
+/// 会拿到同一个 id**。而 `trace_session_open` 对同名文件是 `truncate(true)`
+/// ⇒ 后开的那个会把前一个的 NDJSON **清空**(事件丢失)。
+/// 现在掺进进程内单调计数器 + 进程号 ⇒ 同进程内必然唯一,跨进程也大幅降低碰撞概率。
 fn generate_session_id(prefix: &str) -> String {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static SESSION_SEQ: AtomicU64 = AtomicU64::new(0);
+
     let ts_ms = Utc::now().timestamp_millis();
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.subsec_nanos())
         .unwrap_or(0);
-    // 简单 hash mix — 26 字符,首 10 位时间,后 16 位随机
+    let seq = SESSION_SEQ.fetch_add(1, Ordering::Relaxed);
+    let pid = std::process::id();
+    // hash mix — 16 位 base32(时间 + 进程号 + 进程内序号)
     let random_part: String = (0..16)
         .map(|i| {
-            let b = ((nanos >> (i % 32)) ^ (ts_ms as u32 >> (i % 16))) as u8;
+            let b = ((nanos >> (i % 32))
+                ^ (ts_ms as u32 >> (i % 16))
+                ^ ((seq as u32).wrapping_mul(0x9E37_79B9) >> (i % 16))
+                ^ (pid >> (i % 16))) as u8;
             let chars = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford base32
             chars[(b % 32) as usize] as char
         })
@@ -150,14 +249,23 @@ fn generate_session_id(prefix: &str) -> String {
 ///
 /// OCR P1 #7 修复:旧实现无条件加 `YYYY-MM-DD/` 子目录,导致同日多测试共享同一
 /// date_dir(都是 `2026-09-22/`),用 `read_dir().next()` 取文件不确定拿谁的。
-/// 改:当 `X_VIDEOS_TRACE_DIR` env 显式设置时(测试场景),直接用该目录作 file_path
-/// 父目录 — 测试自己保证目录唯一(已经 `timestamp_nanos_opt` 做后缀),不再二次
-/// 折叠到日期子目录。线上场景(无 env)行为不变。
+/// 改:当 trace 目录被**覆盖**时(测试场景:thread-local 覆盖 `set_test_trace_dir`
+/// 或 env var `X_VIDEOS_TRACE_DIR`),直接用该目录作 file_path 父目录 ——
+/// 测试自己保证目录唯一(已经 `timestamp_nanos_opt` 做后缀),不再二次
+/// 折叠到日期子目录。线上场景(无覆盖)行为不变。
 pub async fn trace_session_open(prefix: &str) -> String {
     let session_id = generate_session_id(prefix);
 
-    let file_dir = if std::env::var("X_VIDEOS_TRACE_DIR").is_ok() {
-        // 测试路径:env 已指向唯一 tmpdir,直接用,不再加日期子目录
+    // 「目录被覆盖」的判定:测试态看 thread-local 覆盖,生产态看 env var。
+    // 覆盖了就直接用该目录(不再折日期子目录)——测试自己保证目录唯一。
+    #[cfg(test)]
+    let dir_overridden = TEST_TRACE_DIR.with(|slot| slot.borrow().is_some())
+        || std::env::var("X_VIDEOS_TRACE_DIR").is_ok();
+    #[cfg(not(test))]
+    let dir_overridden = std::env::var("X_VIDEOS_TRACE_DIR").is_ok();
+
+    let file_dir = if dir_overridden {
+        // 测试路径:已指向唯一 tmpdir,直接用,不再加日期子目录
         trace_root()
     } else {
         // 线上路径:按日期分目录,便于人肉浏览
@@ -402,21 +510,41 @@ fn write_event(event: &Value) -> std::io::Result<()> {
 /// (旧实现也是持锁写,语义一致)。
 fn write_event_to(session_id: &str, event: &Value) -> std::io::Result<()> {
     use std::io::Write;
-    let mut sessions = SESSIONS
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some(st) = sessions.iter_mut().find(|st| st.session_id == session_id) {
-        if let Some(f) = st.file.as_mut() {
-            let mut line = serde_json::to_string(event).unwrap_or_else(|_| "{}".to_string());
-            line.push('\n');
-            f.write_all(line.as_bytes())?;
-            f.flush()?;
-            return Ok(());
+    // 走 with_sessions(而不是直接摸 SESSIONS):测试构建里栈是 thread-local 的,
+    // 这里必须跟着走同一条路,否则测试写不进自己的 session 文件。
+    let written = with_sessions(|sessions| -> std::io::Result<bool> {
+        if let Some(st) = sessions.iter_mut().find(|st| st.session_id == session_id) {
+            if let Some(f) = st.file.as_mut() {
+                let mut line = serde_json::to_string(event).unwrap_or_else(|_| "{}".to_string());
+                line.push('\n');
+                f.write_all(line.as_bytes())?;
+                f.flush()?;
+                return Ok(true);
+            }
         }
+        Ok(false)
+    })?;
+    if !written {
+        // 事件带着非空 session_id 却在本线程的栈里找不到 ⇒ 该 session 已关闭,
+        // 或它属于**别的线程**(测试态是 thread-local 栈 ⇒ 跨线程就找不到)。
+        // 后者是静默丢数据的高发点(将来有人写 `#[tokio::test(flavor="multi_thread")]`
+        // 或在 `spawn_blocking` 里打埋点就会踩到)⇒ 测试态给一次性的告警。
+        #[cfg(test)]
+        if !session_id.is_empty() {
+            use std::sync::atomic::{AtomicBool, Ordering};
+            static WARNED: AtomicBool = AtomicBool::new(false);
+            if !WARNED.swap(true, Ordering::Relaxed) {
+                eprintln!(
+                    "[trace][test] 事件 {step} 的 session {session_id} 不在本线程的栈里 ⇒ \
+                     可能跨线程丢了(检查是否用了 multi_thread runtime / spawn_blocking)",
+                    step = event.get("step").and_then(|v| v.as_str()).unwrap_or("?"),
+                );
+            }
+        }
+        // 无活动 session:fallback best-effort append 到 no-session/<date>.ndjson
+        // 失败静默,不阻塞主流程,避免 stderr 刷屏
+        let _ = append_no_session_event(event);
     }
-    // 无活动 session:fallback best-effort append 到 no-session/<date>.ndjson
-    // 失败静默,不阻塞主流程,避免 stderr 刷屏
-    let _ = append_no_session_event(event);
     Ok(())
 }
 
@@ -690,7 +818,10 @@ mod tests {
     use serial_test::serial;
     use test_helpers::find_session_file;
 
-    /// 测试 helper: 重置全局 session/file 状态(因为 LazyLock 在测试间共享)
+    /// 测试 helper: 重置本线程的 session/file 状态
+    ///
+    /// **2026-11-28**:栈在测试构建里是 thread-local 的(见 `TEST_SESSIONS`),
+    /// 所以这里清的只是**本线程**的栈 —— 名字还叫 `reset_globals` 是历史包袱。
     async fn reset_globals() {
         // 关闭所有 session 的文件句柄(2026-10-30:全局状态从「单例」变成「栈」)
         with_sessions(|sessions| sessions.clear());
@@ -708,7 +839,7 @@ mod tests {
             "trace-test-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         let _session = trace_session_open("test").await;
         trace_event(
@@ -757,7 +888,7 @@ mod tests {
             "trace-raii-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         let _session = trace_session_open("raii").await;
         {
@@ -803,7 +934,7 @@ mod tests {
             "trace-integ-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         // === 故障点 1: start_download_impl 入口开 session ===
         let _session = trace_session_open("gui-single").await;
@@ -812,8 +943,14 @@ mod tests {
         {
             let _t = TraceStep::new("fetch_video_info")
                 .input(json!({"url": "https://x.com/user/status/123"}));
-            // 模拟 resolver 内部调用
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            // 模拟 resolver 内部调用。
+            //
+            // **2026-11-28**:sleep 由 20ms 提到 50ms —— 下面的 `fetch_video_info_ok`
+            // 是个**合成**事件,duration 写死 20;若 RAII 实测也恰好落在 20,
+            // 排序就出现**并列**,而 `sort_by_key` 是稳定排序 ⇒ 并列时保留文件顺序 ⇒
+            // top2 变成 ["download_one", "fetch_video_info_ok"] ⇒ 末尾那条断言炸。
+            // 把真实耗时与合成值拉到不可能并列(50 vs 20),断言才是确定的。
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
             trace_event(
                 "fetch_video_info_ok",
                 json!({"url": "https://x.com/user/status/123"}),
@@ -893,7 +1030,7 @@ mod tests {
                 "trace-on-exit-{}",
                 Utc::now().timestamp_nanos_opt().unwrap_or(0)
             ));
-            std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+            set_test_trace_dir(tmp.clone());
 
             let _session = trace_session_open("on_exit").await;
 
@@ -947,7 +1084,7 @@ mod tests {
                 "trace-on-exit-bug-{}",
                 Utc::now().timestamp_nanos_opt().unwrap_or(0)
             ));
-            std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+            set_test_trace_dir(tmp.clone());
 
             let _session = trace_session_open("bug").await;
 
@@ -1016,9 +1153,9 @@ mod tests {
             assert!(e.get("duration_ms").is_some(), "事件 {i} 缺 duration_ms");
         }
 
-        // 验证 fetch_video_info RAII duration ≥ 20ms (events[2] 是 RAII drop 触发的事件)
+        // 验证 fetch_video_info RAII duration ≥ 50ms (events[2] 是 RAII drop 触发的事件)
         let fetch_event = &events[2];
-        assert!(fetch_event["duration_ms"].as_u64().unwrap() >= 20);
+        assert!(fetch_event["duration_ms"].as_u64().unwrap() >= 50);
 
         // 验证 resolver_try 的 idx 字段对得上(events[3..6])
         for (i, expected_idx) in (0..3).enumerate() {
@@ -1065,7 +1202,7 @@ mod tests {
             "trace-on-exit-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         let _session = trace_session_open("on_exit").await;
 
@@ -1119,7 +1256,7 @@ mod tests {
             "trace-on-exit-bug-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         let _session = trace_session_open("bug").await;
 
@@ -1170,7 +1307,7 @@ mod tests {
             "trace-guard-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         {
             let _session = trace_session_open_guarded("early-return").await;
@@ -1213,7 +1350,7 @@ mod tests {
             "trace-on-exit-ok-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         let _session = trace_session_open("ok_fix").await;
 
@@ -1273,7 +1410,7 @@ mod tests {
             "trace-on-exit-err-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         let _session = trace_session_open("err_fix").await;
 
@@ -1341,7 +1478,7 @@ mod tests {
             "trace-on-exit-none-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         let _session = trace_session_open("none_fix").await;
 
@@ -1406,7 +1543,7 @@ mod tests {
             "trace-nested-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         // 外层 session(模拟 batch)
         let outer = trace_session_open("outer").await;
@@ -1526,7 +1663,7 @@ mod tests {
             "trace-nested-close-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         // 外层(模拟 batch)
         let outer = trace_session_open_guarded("outer").await;
@@ -1593,7 +1730,7 @@ mod tests {
             "trace-stage-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         let _session = trace_session_open("stage").await;
 
@@ -1662,7 +1799,7 @@ mod tests {
             "trace-stage-drop-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         let _session = trace_session_open("stagedrop").await;
 
@@ -1705,7 +1842,7 @@ mod tests {
             "trace-totalms-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         let _session = trace_session_open("totalms").await;
         tokio::time::sleep(std::time::Duration::from_millis(60)).await;
@@ -1762,7 +1899,7 @@ mod tests {
             "trace-schema-{}",
             Utc::now().timestamp_nanos_opt().unwrap_or(0)
         ));
-        std::env::set_var("X_VIDEOS_TRACE_DIR", &tmp);
+        set_test_trace_dir(tmp.clone());
 
         let _session = trace_session_open("schema").await;
         trace_session_close(json!({"status": "ok"})).await;
@@ -1785,5 +1922,70 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&tmp);
         reset_globals().await;
+    }
+
+    /// 回归:**并行用例之间不能共享 trace 目录 / session 栈**(2026-11-28)。
+    ///
+    /// 原症状:`cargo test` 并行跑时,用例 A 开 session、用例 B 改
+    /// `X_VIDEOS_TRACE_DIR`(进程全局 env)+ 全局 session 栈 ⇒ A 的事件写进 B 的
+    /// 文件 ⇒ `test_trace_step_raii` 断言 `lines[1] == "sleep_step"` 读到别的用例的
+    /// step(实测读到 `hls_manifest` / `hls_merge`)。
+    ///
+    /// **这条能红**:把 `with_sessions` 的 cfg(test) 分支换回全局 `SESSIONS`
+    /// (即删掉 thread-local 隔离)后重跑 —— 两个线程的 session 会落进同一个栈,
+    /// 主线程 `current_session_id()` 不再是空 ⇒ 最后的断言必炸。
+    ///
+    /// 修法见 `TEST_SESSIONS` / `TEST_TRACE_DIR` 的注释:**只改测试构建**,
+    /// 生产构建(`cfg(not(test))`)语义完全不变。
+    #[test]
+    fn test_trace_state_is_isolated_per_thread() {
+        // 目录名带 nanos 后缀:两次 `cargo test` 并行跑不会互删对方的目录
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir_a = std::env::temp_dir().join(format!("trace-iso-A-{stamp}"));
+        let dir_b = std::env::temp_dir().join(format!("trace-iso-B-{stamp}"));
+        for d in [&dir_a, &dir_b] {
+            let _ = std::fs::remove_dir_all(d);
+        }
+
+        // 每个线程:设自己的目录 → 看 trace_root() → 开自己的 session → 看当前 session
+        let probe = |dir: std::path::PathBuf| {
+            std::thread::spawn(move || {
+                set_test_trace_dir(dir.clone());
+                let root = trace_root();
+                let rt = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                    .unwrap();
+                let sid = rt.block_on(trace_session_open("iso"));
+                let current = current_session_id();
+                (dir, root, sid, current)
+            })
+        };
+
+        let ha = probe(dir_a.clone());
+        let hb = probe(dir_b.clone());
+        let (a, root_a, sid_a, cur_a) = ha.join().unwrap();
+        let (b, root_b, sid_b, cur_b) = hb.join().unwrap();
+
+        assert_eq!(root_a, a, "线程 A 的 trace 目录被别的线程改了");
+        assert_eq!(root_b, b, "线程 B 的 trace 目录被别的线程改了");
+        assert_eq!(cur_a, sid_a, "线程 A 看到的当前 session 不是自己开的那个");
+        assert_eq!(cur_b, sid_b, "线程 B 看到的当前 session 不是自己开的那个");
+        assert_ne!(sid_a, sid_b, "两个线程不应拿到同一个 session id");
+
+        // 一个**全新线程**(从没开过 session)看到的必须是空栈 —— 旧全局版会看到
+        // A/B 留下的 session。
+        // 刻意用新线程而不是当前线程:`--test-threads=1` 时 libtest 让所有用例
+        // 共用同一个线程,当前线程的栈可能残留别的用例的 session(那是正常的),
+        // 只有全新线程的断言才是确定的。
+        let fresh = std::thread::spawn(current_session_id).join().unwrap();
+        assert_eq!(fresh, "", "session 栈泄漏到了别的线程");
+
+        for d in [&dir_a, &dir_b] {
+            let _ = std::fs::remove_dir_all(d);
+        }
     }
 }

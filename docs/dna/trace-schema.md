@@ -44,7 +44,11 @@
 
 - **NDJSON** = 每行一个 JSON 对象,append-only,grep 友好
 - **目录按日期分** = 防止单目录文件过多导致 ls 卡顿
-- **session_id 用 ULID** = 26 字符、字典序=时间序(grep 时自然按时间排序)
+- **session_id 形如 ULID 但不是 ULID** = `<prefix>` + 16 位 Crockford base32(时间/进程号/进程内序号混合)。
+  **没有「字典序=时间序」的性质** —— id 以 prefix 开头(前缀本身有语义,如 `cli-download` / `gui-single`),
+  后面才是混合位,所以按字典序 grep **排不出时间**。要按时间排就按 `ts` 字段排。
+  下游脚本(`eval_trace.py` / `heuristic_judge_trace.py` / `trace_link.py`)都只把它当不透明串,不解析格式。
+  (2026-11-28 更正:此前这里写的是「26 字符、字典序=时间序」,与实现不符。)
 
 ---
 
