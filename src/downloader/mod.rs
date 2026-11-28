@@ -37,6 +37,41 @@ use tokio::fs::OpenOptions;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
 use tracing::{debug, info, warn};
 
+/// 校验落盘大小 —— 字节数对不上就是**被截断**,不是成功(2026-11-28)。
+///
+/// **为什么需要**:CDN 提前断连时,响应体会**干净地**结束(curl 同样 exit 0),
+/// 写循环正常退出、文件正常落盘 —— 但内容只有一部分。
+/// 实测:X 的 CDN 把 3 条 progressive mp4 直链全截到 1.6%–5.5%,
+/// 而容器 metadata(帧数 / 时长)看着完全正常,**只有逐帧解码才发现缺帧**
+/// ⇒ 半截文件被报成功,用户拿到的是解不出帧的坏文件。
+///
+/// **口径**:`total_size` 来自 HTTP `Content-Length` —— 是**精确**值。
+/// (不能用 `VideoInfo.filesize`:fxtwitter 那边是按码率**估算**出来的,会误判。)
+/// `total_size == 0` 表示服务端没给长度(chunked 响应)⇒ 无法校验,放行。
+///
+/// 半成品会被**删掉** —— 留一个坏文件比报错更坑(用户会当成已下载)。
+async fn verify_complete(
+    total_size: Option<u64>,
+    downloaded: u64,
+    output_path: &PathBuf,
+) -> Result<()> {
+    let Some(total_size) = total_size else {
+        return Ok(()); // 服务端没给 Content-Length ⇒ 无法校验,放行
+    };
+    if total_size == 0 || downloaded >= total_size {
+        return Ok(());
+    }
+    let _ = tokio::fs::remove_file(output_path).await;
+    Err(DownloadError {
+        error_type: DownloadErrorType::Network,
+        message: format!(
+            "下载不完整: 期望 {total_size} 字节,实际只收到 {downloaded} 字节(服务器提前断开了连接)"
+        ),
+        action: Some("重试,或改用 HLS(m3u8)源重新下载".to_string()),
+    }
+    .into())
+}
+
 /// 视频下载器
 pub struct VideoDownloader {
     /// HTTP 客户端（共享连接池）
@@ -354,6 +389,13 @@ impl VideoDownloader {
         file.flush().await?;
         drop(file);
 
+        // 校验落盘大小(2026-11-28):被 CDN 提前断连时,响应体会**干净地**结束
+        // (curl 同样 exit 0),写循环正常退出、文件正常落盘 —— 但内容是半截的。
+        // 实测:X 的 CDN 把 3 条 progressive mp4 直链全截到 1.6%–5.5%,
+        // 而容器 metadata(帧数/时长)看着正常,只有逐帧解码才发现缺帧
+        // ⇒ 半截文件被报成功,用户拿到的是解不出帧的坏文件。
+        verify_complete(total_size, downloaded, output_path).await?;
+
         // 计算最终统计
         let elapsed = start_time.elapsed().as_secs_f64();
         let speed = if elapsed > 0.0 {
@@ -426,8 +468,8 @@ impl VideoDownloader {
 
         info!("断点续传下载: {} (从 {} bytes 处)", url, resume_from);
 
-        // 发送 HEAD 请求获取总大小
-        let total_size = self.get_content_length(url).await?.unwrap_or(0);
+        // 发送 HEAD 请求获取总大小(None = 服务端没给长度 ⇒ 无法校验落盘大小)
+        let total_size = self.get_content_length(url).await?;
 
         // 创建请求，设置 Range 头
         let mut request = self.client.get(url);
@@ -480,7 +522,7 @@ impl VideoDownloader {
                 };
 
                 let mut progress = DownloadProgress::new("download".to_string())
-                    .with_total_bytes(total_size)
+                    .with_total_bytes(total_size.unwrap_or(0))
                     .with_status(DownloadStatus::Downloading);
 
                 progress.update(downloaded, speed, 1);
@@ -489,6 +531,10 @@ impl VideoDownloader {
         }
 
         let elapsed = start_time.elapsed().as_secs_f64();
+
+        // 断点续传路径同样要校验(2026-11-28):`downloaded` 含已续传的部分,
+        // `total_size` 是完整大小 ⇒ 比较口径一致。
+        verify_complete(total_size, downloaded, output_path).await?;
 
         Ok(DownloadResult::success(
             output_path.clone(),
@@ -618,6 +664,48 @@ mod tests {
     fn test_parse_speed() {
         assert_eq!(parse_speed("2.50MiB"), Some(2.50 * 1024.0 * 1024.0));
         assert_eq!(parse_speed("1.00KiB"), Some(1024.0));
+    }
+
+    /// 回归:落盘字节数对不上 ⇒ **必须报错 + 删半成品**,不能报成功(2026-11-28)。
+    ///
+    /// 这条能红:把 `verify_complete` 的判据临时去掉(或把 `downloaded >= total_size`
+    /// 改成恒真)后重跑 —— 截断那半就会「通过」⇒ 断言炸。
+    #[tokio::test]
+    async fn test_verify_complete_rejects_truncated_file() {
+        // 完整 ⇒ 放行
+        assert!(
+            verify_complete(Some(100), 100, &PathBuf::from("/nonexistent/ok"))
+                .await
+                .is_ok()
+        );
+        // 实际比 Content-Length 还多(服务端给的长度偏小)⇒ 放行,别误杀
+        assert!(
+            verify_complete(Some(100), 120, &PathBuf::from("/nonexistent/over"))
+                .await
+                .is_ok()
+        );
+        // 未知大小(chunked 响应,total_size == 0)⇒ 无法校验,放行
+        assert!(
+            verify_complete(None, 42, &PathBuf::from("/nonexistent/unknown"))
+                .await
+                .is_ok()
+        );
+
+        // 截断 ⇒ 报错,且半成品被删掉
+        let tmp = std::env::temp_dir().join(format!(
+            "verify-complete-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::write(&tmp, b"partial-bytes").unwrap();
+        assert!(tmp.exists());
+
+        let err = verify_complete(Some(1000), 7, &tmp).await;
+        assert!(err.is_err(), "截断必须报错,不能报成功");
+        assert!(!tmp.exists(), "半成品必须删掉,别让用户拿到坏文件");
     }
 
     #[test]
