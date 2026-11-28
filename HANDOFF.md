@@ -49,6 +49,7 @@
 
 **本仓**
 
+- **下载器不校验落盘大小 ⇒ 截断的 mp4 被当成功** — owner: 引擎 · blocker: X 的 CDN 会提前断连(2026-11-28 实测:3 条 progressive mp4 直链下载全部被截到 1.6%–5.5%,**curl 仍 exit 0**、容器时长也「正常」,只有逐帧解码才看得出缺帧);而 `src/downloader/mod.rs` 的写循环只累加 `downloaded`,**从不与 Content-Length / `VideoInfo.filesize` 比对** ⇒ 产出半截 mp4 且报成功(用户拿到的是解不出帧的坏文件)。`src/fxtwitter.rs` 的 `find_video_url` 恰好挑**最高码率 progressive mp4**(显式跳过 .m3u8)⇒ 正好踩中这条路径 · next: 写完比对 `downloaded` vs `total_size`,短了就报错并删半成品;或改走 HLS(m3u8)让 ffmpeg 管分片(本次实测 HLS 路径能拿全) · touched: 2026-11-28
 - **真实课程端到端复测** — owner: 用户 · blocker: 需已登录的 ego-lite profile + 一门真实课程 · next: 跑一次批量下载,读 trace 里 `resolver_try_done` 的**真实**耗时,对照估算(0.5–0.8s/课节)确认提速幅度;顺带验 `backend` 字段(API 命中 / Drission fallback 各多少) · touched: 2026-10-30
 - **perf 基线要重锁** — owner: 引擎 · blocker: 埋点换过两次(`resolver_try` → marker+真实耗时;后又加 3 个 `hls_*_done` 进 stall 白名单),`stall_count` 口径变 ⇒ `TRACE_SCHEMA_VERSION` 已是 **3**;**实证 2026-11-09**:`~/.local/share/x_videos-dowloads-trace/baseline-2026-10-12/*.ndjson` 里**没有 `schema_version` 字段** ⇒ 仍是 v2 口径,**确认未重锁**;`no-session/` 有 11-09 的数据可用 · next: `bash scripts/install_perf_baseline.sh` 在 v3 埋点下重锁;**baseline 与 current 必须同一套埋点版本**,否则 exit 3 拒绝出判决(机器强制) · touched: 2026-11-09
 - **Stop hook 要认退出码 3/4** — owner: 用户(全局配置)· blocker: 改 `~/.claude/hooks/stop-trace-eval.sh` 被 auto mode 分类器以「自我修改」拒绝(试了 2 次都被拒) · next: hook 现在 `|| true` 吞退出码且只 grep `❌` ⇒ rc=3(版本不兼容需重锁基线)与 rc=4(current 无 session)都静默;需加 `EVAL_RC=$?` + `-eq 3` 分支 · touched: 2026-10-30
