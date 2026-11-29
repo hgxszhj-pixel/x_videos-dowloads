@@ -1,0 +1,2026 @@
+[000:00.00] Let's get started. So I'll be talking about building LLMs today.
+[000:03.84] So I think a lot of you have heard of LLMs before.
+[000:07.60] But just as a quick recap, LLMs standing for large language models are basically all the chat bots
+[000:14.48] that you've been hearing about recently. So chat GPT from OpenAI, Cloud from Entropic, Gemini and Lama and other type of models like this.
+[000:25.44] And today we'll be talking about how do they actually work.
+[000:28.80] So it's going to be an overview because it's only one lecture and it's hard to compress everything.
+[000:32.32] But hopefully I'll touch a little bit about all the components that are needed to train some of these LLMs.
+[000:38.00] Also, if you have questions, please interrupt me and ask.
+[000:41.84] If you have a question, most likely other people in the room or on Zoom have the same question.
+[000:47.84] So please ask.
+[000:50.64] Great. So what matters when training LLMs?
+[000:54.32] So there are a few key components that matter.
+[000:57.12] One is the architecture. So as you probably all know, LLMs are neural networks.
+[001:01.52] And when you think about neural networks, you have to think about what architecture you're using.
+[001:05.84] Another component, which is really important, is the training loss and the training algorithm.
+[001:11.20] So how you actually train these models, then it's data.
+[001:14.72] So what do you train these models on?
+[001:18.64] The evaluation, which is how do you know whether you're actually making progress
+[001:22.72] towards the goal of LLMs? And then the system component.
+[001:27.44] So that is like how do you actually make these models run on a modern hardware,
+[001:32.48] which is really important because these models are really large.
+[001:35.28] So now more than ever, systems are actually really an important topic for LLMs.
+[001:41.54] So those five components, you probably all know that LLMs, and if you don't know,
+[001:47.22] LLMs are all based on transformers or at least some version of transformers.
+[001:51.62] I'm actually not going to talk about the architecture today.
+[001:55.14] One, because I gave a CLE lecture on transformers a few weeks ago.
+[002:00.66] And two, because you can find so much information online on transformers.
+[002:04.66] But I think it's there's much less information about the other four topics.
+[002:08.74] I really want to talk about those.
+[002:11.90] Another thing to say is that most of academia actually focuses on architecture
+[002:16.38] and training algorithm and losses as academics.
+[002:19.82] And I've done that for a big part of my career is simply we like thinking that this is like,
+[002:26.22] we make new architectures, new models, and it seems like it's very important.
+[002:31.10] But in reality, honestly, what matters in practice is mostly the three other topics.
+[002:35.74] So data evaluation and systems, which is what most of industry actually focuses on.
+[002:42.54] So that's also one of the reasons why I don't want to talk too much about the architecture,
+[002:46.14] because really the rest is super important.
+[002:49.33] Great. So overview of the lecture.
+[002:51.33] I'll be talking about pre-training.
+[002:52.69] So pre-training, you probably heard that word.
+[002:54.85] This is the general word.
+[002:56.29] This is kind of the classical language modeling paradigm,
+[003:00.29] where you basically train your language model to essentially model all of internet.
+[003:04.85] And then there's a post-training, which is a more recent paradigm,
+[003:07.41] which is taking these large language models and making them essentially AI assistants.
+[003:12.29] So this is more of a recent trend since chat GPT.
+[003:16.53] So if you ever heard of GPT-3 or GPT-2, that's really pre-training land.
+[003:21.57] If you heard of chat GPT, which you probably have,
+[003:23.89] this is really post-training land.
+[003:26.05] So I'll be talking about both, but I'll start with pre-training.
+[003:29.25] And specifically I'll talk about what is the task of pre-training LLMs
+[003:33.97] and what is the laws that people actually use.
+[003:37.44] So language modeling.
+[003:38.56] This is a quick recap.
+[003:41.28] Language models at a high level are simply models of probability distribution
+[003:45.36] over sequences of tokens or of words.
+[003:47.76] So it's basically some model of p of x1 to xl,
+[003:52.00] where x1 is basically word 1 and xl is the last word in the sequence or in the sentence.
+[003:58.40] So very concretely, if you have a sentence like the mouse ate the cheese,
+[004:02.40] what the language model gives you is simply a probability of this sentence being uttered
+[004:07.92] by a human or being found online.
+[004:11.28] So if you have another sentence like the mouse ate cheese,
+[004:16.08] here there's grammatical mistakes.
+[004:17.76] So the model should know that this should have some syntactic knowledge.
+[004:21.52] So it should know that this has less likelihood of appearing online.
+[004:26.69] If you have another sentence like the cheese ate the mouse,
+[004:30.69] then the model should hopefully know about the fact that usually cheese don't eat mouse.
+[004:36.29] So there's some semantic knowledge and this is less likely that it has a sentence.
+[004:39.41] So this is basically at a high level what language models are.
+[004:44.38] One word that you probably have been hearing a lot in the news are generative models.
+[004:48.22] So this is just something that can generate models that can generate sentences or can
+[004:52.38] generate some data.
+[004:53.74] The reason why we say language models are generative models is that once you have
+[004:57.10] a model of a distribution, you can simply sample from this model and then we can generate data.
+[005:02.06] So you can generate sentences using a language model.
+[005:06.67] So the type of models that people are all currently using are what we call
+[005:10.59] autoregressive language models.
+[005:13.23] And the key idea of autoregressive language models is that you take this distribution
+[005:18.59] over words and you basically decompose it into the distribution of the first word,
+[005:24.99] multiply it by the distribution of the likelihood of the distribution of the
+[005:28.91] second word given the first word, multiply it by p of the third word given the first two words.
+[005:35.23] So there's no approximation here.
+[005:36.91] This is just the chain rule of probability which you hopefully you'll know about.
+[005:40.19] Really no approximation.
+[005:41.31] This is just one way of modeling a distribution.
+[005:44.83] So slightly more concisely, you can write it as a product of p's of the next word
+[005:50.43] given everything which happened in the past, so of the context.
+[005:53.79] So this is what we call autoregressive language models.
+[005:56.83] Again, this is really not the only way of modeling distribution.
+[006:00.35] This is just one way.
+[006:02.19] It has some benefits and some downsides.
+[006:04.59] One downside of autoregressive language models is that when you actually sample from this
+[006:09.07] autoregressive language model, you basically have a for loop which
+[006:12.03] generates the next word, then conditions on that next word, and then regenerate the other word.
+[006:16.99] So basically if you have a longer sentence that you want to generate,
+[006:20.11] it takes more time to generate it.
+[006:22.51] So there are some downsides of this current paradigm, but that's what we currently have.
+[006:26.99] So I'm going to talk about this one.
+[006:30.16] Great.
+[006:30.88] So autoregressive language models.
+[006:32.40] At a high level, what the task of autoregressive language model is,
+[006:36.24] is simply predicting the next word as I just said.
+[006:38.32] So if you have a sentence like she likely prefers,
+[006:41.28] one potential next word might be dogs.
+[006:44.59] And the way we do it is that we first tokenize.
+[006:48.59] So you take these words or subwords, you tokenize them,
+[006:52.59] and then you give an ID for each token.
+[006:54.83] So here you have one, two, three.
+[006:57.28] Then you pass it through this black box.
+[006:59.12] As I already said, we're not going to talk about the architecture.
+[007:01.44] You just pass it through a model, and you then get a distribution,
+[007:06.32] a probability distribution over the next word or over the next token.
+[007:10.93] And then you sample from this distribution, you get a new token,
+[007:15.57] and then you detokenize.
+[007:16.93] So you get a new ID, you then detokenize,
+[007:19.17] and that's how you basically sample from a language model.
+[007:22.53] One thing which is important to note is that the last two steps are actually only needed
+[007:27.17] during inference.
+[007:28.53] When you do training, you just need to predict the most likely token,
+[007:32.13] and you can just compare to the real token, which happened in practice,
+[007:35.57] and then you basically change the weights of your model
+[007:38.77] to increase the probability of generating that token.
+[007:43.62] Great.
+[007:44.18] So autoregressive neural language models,
+[007:46.50] so to be slightly more specific, still without talking about the architecture,
+[007:50.10] the first thing we do is that we have all of these, oh sorry, yes.
+[007:55.14] You're predicting the probability of the next tokens.
+[007:57.46] Does this mean that your final output vector has to be the same dimensionality
+[008:01.54] as the number of token nodes?
+[008:03.41] Yes.
+[008:04.53] How do you deal with adding more tokens?
+[008:09.22] Try to something like...
+[008:10.26] Yeah, so we're going to talk about tokenization actually later,
+[008:13.78] so you will get some sense of this.
+[008:15.86] You basically can't deal with adding new tokens.
+[008:18.98] I'm kind of exaggerating there are methods for doing it,
+[008:21.54] but essentially people don't do it.
+[008:23.86] So it's really important to think about how you tokenize your text,
+[008:27.54] and that's why we'll talk about that later.
+[008:29.62] But it's a very good point to note is that you basically,
+[008:31.70] the vocabulary size, so the number of tokens that you have
+[008:34.10] is essentially the output of your language model.
+[008:37.30] So it's actually pretty large.
+[008:40.11] Okay, so autoregressive neural language models.
+[008:42.83] First thing you do is that you take every word or every token,
+[008:46.11] you embed them, so you get some vector representation
+[008:50.27] for each of these tokens.
+[008:51.31] You pass them through some neural network,
+[008:54.03] as we said it's the transformer.
+[008:55.55] Then you get a representation for all the words in the context.
+[009:00.75] So it's basically a representation of the entire sentence.
+[009:04.11] You pass it through a linear layer, as you just said,
+[009:06.83] to basically map it to the number,
+[009:09.79] so that the output, the number of outputs
+[009:11.79] is the number of tokens.
+[009:13.71] You then pass it through some softmax,
+[009:15.71] and you basically get a probability distribution
+[009:18.91] over the next words given every word in the context.
+[009:24.62] And the last that you use is basically,
+[009:26.94] it's essentially a task of classifying the next token.
+[009:29.42] So it's a very simple kind of machine learning task.
+[009:31.74] So you use the cross entropy loss,
+[009:33.42] where you basically look at the actual target that happened,
+[009:38.54] which is a target distribution,
+[009:39.66] which is a one-hot encoding,
+[009:40.94] which here in this case says,
+[009:43.10] I saw the real word that happened is cat.
+[009:45.98] So that's a one-hot distribution over cat.
+[009:49.74] And here this is the actual, do you see my mouse?
+[009:52.54] Oh yeah, this is the distribution that you generated.
+[009:54.70] And basically you do cross entropy,
+[009:55.98] which really just increases the probability of generating cat
+[009:58.62] and decreases the probability of generating all the other tokens.
+[010:02.30] One thing to notice is that, as you all know,
+[010:04.86] again, this is just equivalent to maximizing the text log likelihood,
+[010:10.70] because you can just rewrite the max over the probability
+[010:15.58] of this autoregressive language modeling task,
+[010:18.38] as just being this minimum of,
+[010:20.70] I just added the log here and minus,
+[010:22.86] which is just the minimum of the loss,
+[010:24.54] which is the cross entropy loss.
+[010:25.66] So basically minimizing the loss is the same thing
+[010:27.82] as maximizing the likelihood of your text.
+[010:31.02] Any questions?
+[010:31.98] Questions?
+[010:39.12] Tokenizer.
+[010:41.22] So this is one thing that people usually don't talk that much about.
+[010:44.98] Tokenizers are extremely important.
+[010:47.62] So it's really important that you kind of understand,
+[010:49.30] at least, what they do at a high level.
+[010:52.10] So why do we need tokenizers in the first place?
+[010:55.30] First, it's more general than words.
+[010:57.14] So one simple thing that you might think is,
+[010:59.22] oh, we're just going to take every word that we all have,
+[011:01.54] you just say every word is a token in its own.
+[011:05.46] But then what happens is, if there's a typo in your word,
+[011:08.98] then you might not have any token associated
+[011:11.78] with this word with a typo,
+[011:14.10] and then you don't know how to actually pass this word with a typo
+[011:17.06] into a large language model.
+[011:18.66] So what do you do next?
+[011:19.86] And also, even if you think about words,
+[011:22.10] words are fine with Latin-based languages,
+[011:26.58] but if you think about a language like Thai,
+[011:28.98] you won't have a simple way of tokenizing by spaces
+[011:31.54] because there are no spaces between words.
+[011:33.86] So really, tokens are much more general than words.
+[011:37.84] First thing.
+[011:38.32] Second thing that you might think is that you might tokenize
+[011:41.36] every sentence character by character.
+[011:43.52] You might say, A is one token, B is another token.
+[011:46.88] That would actually work and probably very well.
+[011:49.52] The issue is that then your sequence becomes super long.
+[011:52.48] And as you probably remember from the lecture on Transformers,
+[011:56.40] the complexity grows quadratically with the length of sequences.
+[012:00.88] So you really don't want to have a super long sequence.
+[012:04.24] So tokenizers basically try to deal with those two problems
+[012:08.88] and give common sub-sequences a certain token.
+[012:13.52] And usually how you should be thinking about is around,
+[012:16.72] in average, every token is around three, four letters.
+[012:21.81] And there are many algorithms for tokenization.
+[012:24.29] I'll just talk about one of them to give you a high level,
+[012:26.69] which is what we call byte-pay encoding,
+[012:28.21] which is actually pretty common,
+[012:29.49] one of the two most common tokenizers.
+[012:31.97] And the way that you train a tokenizer
+[012:34.05] is that first you start with a very large corpus of text.
+[012:36.93] And here I'm really not talking about training
+[012:38.69] a large language model yet.
+[012:39.73] This is purely for the tokenization step.
+[012:42.13] So this is my large corpus of text with these five words.
+[012:46.69] Then you associate every character in the...
+[012:50.00] corpus of text, different token.
+[012:53.04] So here I just split up every character with a different
+[012:55.36] token, and I just color coded all of those tokens.
+[013:00.18] And then what you do is that you go through your text, and
+[013:02.50] every time you see pairs of tokens that are very common,
+[013:06.58] the most common pair of token, you just merge them.
+[013:09.42] So here you see three times the tokens t and o next to
+[013:14.42] each other, so you're just going to say this is a new
+[013:16.06] token.
+[013:16.94] And then you continue.
+[013:17.78] You repeat that.
+[013:18.58] So now you have t, okay, talk, which happens three times,
+[013:22.78] talk with an e that happens, sorry, two times, and token
+[013:27.78] which happens twice, and then ex, which also happened twice.
+[013:31.34] So this is that if you were to train a tokenizer on this
+[013:35.14] corpus of text, which is very small, that's how you
+[013:37.70] would finish with a tokenizer, with a pre, like a
+[013:40.14] trained tokenizer.
+[013:41.90] In reality, you do it on much larger corpus of text.
+[013:46.02] And this is the real tokenizer of actually, I think this is
+[013:50.10] GPT three or chat GPT.
+[013:52.06] And here you see how it would actually separate these words.
+[013:54.62] So basically you see the same thing as what we gave in a
+[013:57.10] previous example, token becomes its own token.
+[014:00.78] So tokenizer is actually split up into two tokens, token
+[014:04.98] and isa.
+[014:07.14] So yeah, that's all about tokenizers.
+[014:09.38] Any question on that?
+[014:10.46] Yeah.
+[014:11.51] Aces and how do you take the description?
+[014:14.17] Yeah.
+[014:14.77] So actually, there's a step before tokenizers, which is what
+[014:18.29] we call pre-tokenizers, which is exactly what you just said.
+[014:22.17] So this is mostly, in theory, there's no reason to deal
+[014:25.45] with spaces and punctuation separately.
+[014:28.45] You could just say every space gets its own token, every
+[014:33.25] punctuation gets its own token, and you could just do
+[014:35.53] all the merging.
+[014:36.57] The problem is that, so there's an efficiency question.
+[014:39.17] Actually, training these tokenizers takes a long time.
+[014:42.41] So you better, because you have to consider every pair of token.
+[014:46.05] So what you end up doing is saying, if there's a space,
+[014:48.21] this is very pre-tokenizers or very English specific.
+[014:51.29] You say if there's a space, we're not going to start
+[014:53.57] looking at the token that came before and the token that
+[014:56.37] came afterwards.
+[014:57.37] So you're not merging in between spaces.
+[015:00.25] But this is just like a computation optimization.
+[015:04.21] You could theoretically just deal with it the same way as
+[015:07.53] you deal with any other character.
+[015:10.06] Yeah.
+[015:10.66] When you merge tokens, do you merge the tokens that you merged
+[015:13.58] away, or do you keep the smaller tokens?
+[015:17.34] You actually keep the smaller tokens.
+[015:19.46] I mean, in reality, it doesn't matter much because usually
+[015:24.14] on large corporates of text, you will have actually everything.
+[015:27.30] But you usually keep the small ones.
+[015:28.74] And the reason why you want to do that is because in case
+[015:31.02] there's, as we said before, you have some grammatical
+[015:34.78] mistakes or some typos, you still
+[015:36.30] want to be able to represent these words by character.
+[015:42.14] Yes?
+[015:42.64] What if the token is unique?
+[015:45.30] So I mean, say in this case, TOKEN, is there only one
+[015:49.22] occurrence or do you need to leave multiple occurrence
+[015:53.34] so they can have, take on different meanings or something?
+[015:56.06] Oh, I see what you would say.
+[015:57.38] No, no, no.
+[015:58.14] Every token has its own unique ID.
+[016:02.86] So a usual, this is a great question.
+[016:05.22] For example, if you think about a bank, which could be
+[016:07.86] bank for money or bank like water,
+[016:10.70] it will have the same token.
+[016:12.38] But the model will learn, the transformer
+[016:14.18] will learn that based on the words that are around it,
+[016:17.14] it should associate that.
+[016:19.14] I'm saying I'm being very hand wavy here,
+[016:20.78] but associate that with a representation that
+[016:24.70] is either more like the bank money side or the bank water
+[016:28.18] side.
+[016:29.18] But that's the transformer that does that.
+[016:30.78] It's not a tokenizer.
+[016:32.48] Yes?
+[016:33.48] Yes, you mentioned during tokenization,
+[016:35.28] keep the smaller tokens.
+[016:36.36] You start with right.
+[016:37.68] Like, you start with a T, you keep the T
+[016:40.32] and then you learn your tokenizer to the extent
+[016:42.36] that you can now import token.
+[016:44.08] So let's say maybe you didn't train on token,
+[016:46.32] but like in your data, you are trying to encode token.
+[016:49.52] So how does the tokenizer know to encode it with token
+[016:52.92] or to view the T?
+[016:54.12] Yeah, great question.
+[016:54.92] You basically, when you, so when you tokenize,
+[016:57.16] so that's after training of the tokenizer.
+[016:58.88] When you actually apply the tokenizer,
+[017:00.92] you basically always choose the largest token
+[017:04.36] that you can apply.
+[017:05.84] So if you can do token, you will never do T.
+[017:07.92] You will always do token.
+[017:10.44] But there's actually, so people don't usually
+[017:12.44] talk that much about tokenizers, but there's
+[017:14.88] a lot of computational benefits or computational tricks
+[017:18.76] that you can do for making these things faster.
+[017:21.48] So I really don't think we, and honestly,
+[017:23.24] I think a lot of people think that we should just
+[017:25.36] get away from tokenizers and just kind of tokenize
+[017:28.36] character by character or bytes by bytes.
+[017:31.32] But as I said, right now, it's this issue of length.
+[017:34.12] But maybe one day, like in five or 10 years,
+[017:36.12] we'll have different architectures that
+[017:37.80] don't scale tragically with the length of the sequence
+[017:40.24] and maybe we'll move away from tokenizers.
+[017:47.22] Why do people want to move away from the tokenizer?
+[017:49.78] Oh, yeah.
+[017:52.20] So I think one good example is math.
+[017:57.75] If you think about math, actually numbers right now
+[018:00.27] are not tokenized.
+[018:01.43] So for example, 327 might have its own token,
+[018:04.59] which means that models, when they see numbers,
+[018:07.35] they don't see them the same way as we do.
+[018:09.75] And this is very annoying because the reason why we can
+[018:12.87] kind of generalize with math is because we can deal with every
+[018:15.95] letter separately and we can then do composition, where
+[018:18.67] you know that basically if you add stuff,
+[018:20.39] it's the same thing as adding every one separately
+[018:23.03] plus whatever the unit that you add.
+[018:25.15] So they can't do that.
+[018:26.95] So then you have to do special tokenization.
+[018:29.55] And one of the big changes that GPT-4 did
+[018:33.99] is change the way that they tokenize code.
+[018:37.19] So for example, if you have code,
+[018:39.19] you know you have often in Python these four spaces
+[018:41.59] at the beginning.
+[018:42.39] Those were dealt with kind of strangely before.
+[018:46.55] And as a result, the model couldn't really
+[018:48.47] understand how to deal with code.
+[018:51.63] So tokenizer actually matter a lot.
+[018:55.03] OK, so I'll move on right now,
+[018:57.43] but we can come back later on tokenizers.
+[019:00.09] Great.
+[019:00.77] So we talked about a task to last the tokenizer.
+[019:03.09] Let's talk a little bit about evaluation.
+[019:05.73] So the way that LLMs are usually evaluated
+[019:07.93] is what we call perplexity.
+[019:11.17] At a high level, it's basically just your validation loss.
+[019:14.33] The slight difference with perplexity
+[019:16.25] is that we use something that is slightly more interpretable,
+[019:18.73] which is that we use the average per token loss.
+[019:22.05] And then you exponentiate it.
+[019:23.69] And the reason why you exponentiate it
+[019:25.25] is because you want, I mean, the loss has a log inside.
+[019:28.73] And one, humans are actually pretty bad at thinking
+[019:31.53] in log space.
+[019:32.29] But two, logs depend on the base of the log.
+[019:35.45] While when you exponentiate, you basically
+[019:37.65] have everything in the vocabulary size unit.
+[019:42.89] And the average per token is just
+[019:44.33] so that your perplexity is independent of the length
+[019:47.05] of your sequence.
+[019:48.53] So perplexity is just 2 to the power average
+[019:51.53] of the loss of the sequence.
+[019:54.38] So perplexity is between one and the length
+[019:57.58] of the vocabulary of your tokenizer.
+[020:00.02] One, it's simply, well, if you predict perfectly
+[020:02.54] the thing which every word, then every word
+[020:05.78] will have basically product of ones.
+[020:08.86] So the best perplexity you can have is one.
+[020:10.94] If you really have no idea, you basically
+[020:12.94] predict with one divided by size of vocabulary.
+[020:16.78] And then you do simple math, and you basically
+[020:18.58] get perplexity of size of vocabulary.
+[020:21.06] So the intuition of perplexity is
+[020:22.74] that it's basically the number of tokens
+[020:24.38] that your model is kind of hesitating between.
+[020:27.18] So if your model is perfect, it doesn't hesitate.
+[020:29.74] It knows exactly the word.
+[020:30.90] If it really has no idea, then it
+[020:32.90] hesitates between all of the vocabulary.
+[020:38.08] So perplexity really improved.
+[020:40.40] That's perplexity on a standard data set between 2017 and 2023.
+[020:45.04] It went from a kind of 70 tokens to less than 10 tokens
+[020:49.24] over these five, six years.
+[020:50.84] So that means that the models were previously
+[020:52.92] as dated between 70 words every time.
+[020:55.44] It was generating a word, and now it's
+[020:57.24] as dating between less than 10 words.
+[020:59.44] That's much better.
+[021:01.00] Perplexity is actually not used anymore
+[021:02.96] in academic benchmarking, mostly because it
+[021:05.00] depends on the tokenizers that you use.
+[021:07.20] It depends on the actual data that people are evaluating on.
+[021:10.40] But it's still very important for development of LLMs.
+[021:13.36] So when you actually train your own LLM,
+[021:15.56] people will still really look at the perplexity.
+[021:20.34] One common other way, and now more common in academia,
+[021:24.46] of evaluating these LLMs is just
+[021:26.38] by taking all the classical NLP benchmarks.
+[021:29.38] And I'll give you a few examples later,
+[021:31.22] and just kind of aggregating everything.
+[021:33.66] So collect as many automatically evaluatable benchmarks
+[021:37.50] and just evaluate across all of them.
+[021:40.78] So one such, or actually two such benchmarks
+[021:45.58] of what we call Helm, which is from Stanford.
+[021:48.30] Another one is the Hugging Face Open LLM leaderboard,
+[021:50.78] which are probably the two most common ones right now.
+[021:54.54] So just to give you an idea, in Helm,
+[021:56.82] there are all of these types of tasks, which
+[021:59.14] are mostly things that can be easily evaluated
+[022:02.74] like question answering.
+[022:04.02] So think about many different question answering tasks.
+[022:07.86] And the benefit with question answering
+[022:09.62] is that you usually know what is the real answer.
+[022:12.78] So the way that you evaluate these models,
+[022:14.74] and I'll give you a concrete example in one second,
+[022:17.42] is that you can just look at how likely the language model is
+[022:21.10] to generate the real answer compared to some other answers.
+[022:24.70] And that's essentially at a high level
+[022:26.30] how you evaluate these models.
+[022:28.22] So to give you a specific example,
+[022:29.94] MLU is probably the most common academic benchmark for LLMs.
+[022:36.46] And this is just a collection of many question and answers
+[022:40.42] in all of those domains.
+[022:41.78] For example, college medicine, college physics, astronomy,
+[022:45.50] and these type of topics.
+[022:46.90] And the questions are things like, so this is an astronomy.
+[022:49.58] What is true for type 1a supernova?
+[022:52.50] Then you give four different potential answers.
+[022:56.10] And you just ask the model which one is more likely.
+[022:58.94] So there are many different ways of doing it.
+[023:01.02] Either you can look at the likelihood
+[023:02.62] of generating all these answers,
+[023:04.78] or you can ask the model which one is the most likely.
+[023:07.10] So there are different ways that you can prompt the model.
+[023:09.22] But at a high level, you know which one is correct,
+[023:11.82] and there are three other mistakes.
+[023:14.22] Yes.
+[023:16.40] Creating these unconstrained texts as an output.
+[023:19.16] Yeah.
+[023:19.88] How do you evaluate a model?
+[023:22.07] It gives something that's, you know,
+[023:23.78] semantically completely identical to the most likely.
+[023:29.89] Yeah.
+[023:30.41] So that's a great question.
+[023:31.49] I'll talk more about that later.
+[023:33.13] Here in this case, we don't do unconstrained.
+[023:35.61] So the way you would evaluate MMLU is basically either you
+[023:39.81] ask the first question, and then you
+[023:41.57] look at the likelihood of the model generating A,
+[023:44.97] the likelihood of the model generating B, C, and D,
+[023:47.89] and you look at which one is the most likely.
+[023:49.69] Or you can ask the model out of ABCD, which one
+[023:53.09] is the most likely.
+[023:53.97] And you look at the most likely next token is ABCOD.
+[023:58.13] So you constrain the model to say it can only answer these four
+[024:01.61] things.
+[024:03.47] So you constrain the model.
+[024:04.71] Yeah.
+[024:05.71] You constrain it.
+[024:06.47] The prompt, or do you mean that of its whole probability
+[024:08.83] distribution in an output, you're only comparing the output.
+[024:12.86] You're only comparing the eight.
+[024:14.55] Yeah.
+[024:15.11] So in the second case I gave you,
+[024:17.23] you would do exactly the, I mean, actually you would do both.
+[024:19.55] You would prompt the model saying ABCOD plus you
+[024:22.07] would constrain to only look at these four tokens.
+[024:26.35] In the first case, you don't even need to generate anything.
+[024:28.91] So in the first case, you literally just look,
+[024:30.87] given it's a language model, it can give a distribution
+[024:33.47] over sentences, you just look at what is the likelihood
+[024:36.79] of generating all of these words.
+[024:39.39] What is the likelihood of generating the second choice?
+[024:42.59] And you just look at whether the most likely sentence
+[024:46.19] is actually the real answer.
+[024:48.69] So you don't actually sample from it.
+[024:50.53] You really just use p of x1 to xl.
+[024:53.97] Does that make sense?
+[024:55.74] That being said, evaluation of open-ended questions
+[024:59.34] is something we're going to talk about later
+[025:01.14] and is actually really important and really challenging.
+[025:04.08] Yes.
+[025:05.04] Earlier you mentioned that metrics like complexity
+[025:08.68] are not usually used because it depends on how you do
+[025:12.84] a finalization and some design choices.
+[025:15.12] I was wondering if you could speak more to that.
+[025:17.70] Oh, yeah.
+[025:19.26] So think about perplexity.
+[025:20.94] I told you perplexity is between one and vocabulary size.
+[025:24.54] So now I imagine that chat GPT uses a tokenizer that
+[025:27.94] has like 10,000 tokens.
+[025:29.50] But Gemini from Google uses a tokenizer
+[025:32.10] that had 100,000 potential tokens.
+[025:35.90] Then actually the Gemini one will have the upper bound
+[025:40.02] of the user.
+[025:40.00] of the, the perplexity that you can get is actually worse for Gemini than for
+[025:44.20] chat GPT. Does that make sense?
+[025:46.44] So that's just an idea. It's actually a little bit more complicated than that,
+[025:49.92] but there's just like one, uh, first or the bit of where you can see that the,
+[025:53.36] the tokenizer actually matters. Great. Okay.
+[026:00.34] So evaluation challenges. There are many.
+[026:02.70] I'll just talk about two really briefly. Uh, one, as I told you,
+[026:06.18] there are two ways of doing evaluation for these MLUs.
+[026:09.06] Actually there are many more than two, but I gave you two examples. Um,
+[026:12.34] and it happens that for a long time,
+[026:14.70] even though that was a very classical benchmark that everyone used, uh,
+[026:17.94] actually different, uh,
+[026:20.34] different companies and different, um, different, uh, uh,
+[026:24.70] different organization were actually using different ways of evaluating MMLU.
+[026:29.26] And as a result, you could, you get completely different results.
+[026:32.10] For example, Lamas 65 B, uh,
+[026:35.10] which was the first model of meta in the Lamas series, uh,
+[026:38.66] had on helm 63.7 accuracy.
+[026:42.10] But on this other, um, benchmark had like 48.8.
+[026:46.98] Um, so really the way that, that you evaluate,
+[026:49.46] and this is not even talking about prompting.
+[026:51.30] This is really just kind of the way that you evaluate, um, uh,
+[026:54.98] the models prompting is another issue.
+[026:56.82] So really there are a lot of inconsistencies.
+[026:58.90] It's not as easy as it looks. Uh, first thing. Yeah. Sorry.
+[027:06.32] Okay. Second thing. This is a great question. Uh,
+[027:09.80] chain test contamination. Uh,
+[027:11.76] this is something which I would say is really important in academia in,
+[027:17.84] uh, given that the talk is mostly about training large language models, uh,
+[027:22.02] for companies it's maybe not that important because they know what they trained
+[027:26.00] on. Uh, for us, we have no idea. So for us, it's a real problem.
+[027:31.60] Uh, so there are many different ways of trying to test whether, uh,
+[027:35.64] the test set, uh, sorry,
+[027:37.32] whether the test set was actually in the training set, uh,
+[027:40.04] one kind of cute trick, um,
+[027:43.32] that people, uh, in, in the lab on tassels lab have found is that what you can do is
+[027:48.72] that given that most of the data set online are not randomized,
+[027:52.88] you can just look at, and in that language models,
+[027:55.64] what they do is just predict the next word. Um,
+[027:58.08] you can just look at the entire test set. Uh,
+[028:01.04] what if you generate all the examples in order versus all the examples in a
+[028:07.04] different order? And if it's more likely to generate a thing in order,
+[028:11.28] given that there's no real order there,
+[028:13.52] then it means that probably was in the training set. Does that make sense? Um,
+[028:17.34] so there are many, that's like one of them.
+[028:18.96] There are many other ways of doing it.
+[028:20.44] Train test contamination again, not that important for development,
+[028:23.88] really important for academic benchmarking. Great.
+[028:27.92] So there are many other challenges, but, uh, I'll move on for now. Great.
+[028:32.33] Data. Um, so data is a,
+[028:35.61] another really big topic. Um, at a high level, people just say, Oh,
+[028:39.57] you basically train large language models on all of internet.
+[028:42.81] What does that even mean? Um, so,
+[028:45.49] or people sometimes say all of clean internet, which is even less defined. Um,
+[028:50.29] so internet is very dirty and really not representative of what we want in
+[028:54.41] practice. If I download a random website right now, uh,
+[028:58.29] you would be shocked at what is in there. It's definitely not your Wikipedia. Um,
+[029:03.09] so I'll go really briefly on like what people do. Um,
+[029:08.45] I can answer some questions, but I mean data is on its own. It's a huge topic. Uh,
+[029:13.57] basically first what you do is download all of internet.
+[029:16.77] What that means is that you use a web crawlers that will go on every web page
+[029:21.65] on internet or every web page that is, um, on Google. Uh,
+[029:26.21] and that is around 250 billion pages right now. Um,
+[029:30.65] and that's around one petabyte of data.
+[029:33.65] So this is actually a common common crawl is one web crawler.
+[029:37.13] So people will usually write their own web crawlers.
+[029:39.29] What they do is that they use standard web crawlers and work.
+[029:42.25] Common crawl is one of them. Uh, that basically every month adds all the new
+[029:46.93] websites that were added on, uh,
+[029:49.53] internet that are found by Google and they put it in a big, uh,
+[029:53.13] basically a big data set. Um, so that's on common call.
+[029:56.57] You have around 250 billion pages right now.
+[029:58.69] So one E six gigabytes of data. Once you have this, uh,
+[030:03.72] so this is a random webpage, like literally random, uh,
+[030:07.36] from this common crawl. And what you see is I'm one,
+[030:09.96] it really doesn't look at type of things that you would usually see.
+[030:13.04] But actually, so this is an HTML page. Uh, it's hard to see,
+[030:16.84] but if you look through, you will see some content. For example,
+[030:21.56] here, uh,
+[030:23.72] test King world is your ultimate source for the system X high performance server.
+[030:28.52] And then you have three dots.
+[030:29.52] So you don't even the sentence is not even finished.
+[030:31.96] That's how a random internet looks like. Uh,
+[030:35.24] so of course it's not that useful if you just train a large language model to
+[030:38.80] generate things like this. So what are some of the steps I don't need it?
+[030:42.46] First one, you extract the text from the HTML.
+[030:45.58] So that's what I just tried to do by looking at, uh, basically the correct
+[030:48.62] tags. Uh, there are a lot of challenges by, through this, for example,
+[030:52.22] extracting math is actually very complicated,
+[030:55.18] but pretty important for training large language models. Um,
+[030:58.22] or for example, boilerplates, a lot of your forums will have the same type of
+[031:02.10] headers, the same type of, uh, footers. Uh,
+[031:04.44] you don't want to repeat all of this in your data. Um,
+[031:08.15] then you will filter undesirable content. Uh, so not safe for work,
+[031:12.83] harmful content, PII. Uh,
+[031:14.87] so usually every company has basically a, uh,
+[031:17.99] blacklist of websites that they don't want to train their models on.
+[031:21.91] That blacklist is very long. And you basically say,
+[031:24.35] if it comes from there, we don't train on this.
+[031:26.35] There are other ways of doing these things is that you can train a small model
+[031:30.07] for classifying what is PII, removing these things. Um, it's hard.
+[031:34.61] Every point here that I'm going to show you is like a hard amount
+[031:39.47] of work, uh, but I'm just going to go quickly through it.
+[031:42.55] So filter undesirable content. Second or fourth is the
+[031:46.91] deduplication. As I said, um,
+[031:49.83] you might have things like headers and footers in forums that are always the same.
+[031:54.03] You want to remove that.
+[031:55.31] Another thing that you might have is a lot of URLs that are different,
+[031:59.03] but actually show the same website. Um,
+[032:02.55] and you might also have a lot of like, uh, um,
+[032:05.83] paragraphs that come from like common books that are basically
+[032:08.99] deduplicated a thousand times or 10,000 times on internet.
+[032:12.51] So you need to have to do the duplicate also very challenging, uh,
+[032:16.15] because you have to do that at scale.
+[032:18.69] Once you do deduplication, you will do some heuristic filtering.
+[032:22.25] You will try to remove low quality documents. Uh,
+[032:25.69] the way you do that are things like rules based, um, filtering.
+[032:29.37] For example, if you see that there are some outlier tokens,
+[032:31.97] if the distribution of tokens in the website is very different than the
+[032:34.89] usual distribution of tokens, there's probably some outlier.
+[032:37.73] If you see that the length of the words in this website is super long.
+[032:41.37] There's something strange going on that website.
+[032:43.65] If you see that the website has only three words,
+[032:46.49] yeah, maybe is it worth training on it? Maybe not.
+[032:48.73] If it has like 10 million words,
+[032:50.97] maybe there's something also wrong going on that page. Um,
+[032:54.69] so a lot of rules like this. Yes.
+[033:13.95] We'll do exactly that, but not at this step.
+[033:16.87] That's where the post training will come from. Uh, pre-training, um,
+[033:21.91] the idea is just to say, I want to model kind of how humans
+[033:26.67] speak essentially. Um,
+[033:28.95] and I want to remove all these like headers, photos and,
+[033:31.31] and menus and things like this. Uh,
+[033:32.99] but it's a very good, uh, like idea that you just had.
+[033:35.95] And that's exactly what we'll do later. Next step,
+[033:40.25] model based filtering. So once you filter a lot of data,
+[033:43.05] what you will do, uh, so that's actually a very cute trick. Uh,
+[033:46.21] you will take all of Wikipedia and you will look at all the links that are
+[033:50.65] linked through Wikipedia pages.
+[033:52.81] Cause probably if something is referenced by Wikipedia,
+[033:55.25] it's probably some high quality website.
+[033:57.45] And you will train a classifier to predict whether something comes from,
+[034:02.21] whether a document comes from one of these references, uh,
+[034:06.53] from Wikipedia or whether it's from the random web.
+[034:09.69] And you will try to basically say,
+[034:11.45] I want more of the things that come from Wikipedia references.
+[034:16.05] Does that make sense? So yeah.
+[034:18.27] So you will train a machine learning model,
+[034:20.71] usually also very simple models cause you need to do that really at scale.
+[034:24.27] And you just think about the 250 billion pages. Uh, next one,
+[034:29.09] you will try to classify your data into different, different, um,
+[034:34.45] domains. You will say, okay, this is entertainment. This is books.
+[034:37.89] This is code. This is like these type of domains.
+[034:40.65] And then you will try to either, um,
+[034:43.65] up or down weight some of the domains. Uh, for example, you might say,
+[034:48.69] you might see that actually if you train more on code,
+[034:51.45] then actually your model becomes better on reasoning.
+[034:53.45] So that's something that people usually say in a very hand wavy way.
+[034:56.69] If you train your model more on code, actually it helps reasoning.
+[034:59.69] So you want to up weight the coding distribution because that helps for
+[035:03.97] general language modeling skills. Uh,
+[035:06.01] books is usually also another one that people usually, um,
+[035:09.57] up weight entertainment. They usually down weight. Uh,
+[035:13.09] so things like this, of course you want to do it.
+[035:15.21] So people used to do it maybe, uh, kind of heuristically.
+[035:19.61] Now there's entire pipelines that we'll talk about of how to do these things,
+[035:23.93] uh, slightly more, um, automatically.
+[035:27.91] And then at the end of training, uh, usually train, um,
+[035:32.31] after training on all of this data that we saw,
+[035:34.79] usually train on very high quality data at the end of training,
+[035:39.03] your large language model, where you decrease your learning rate.
+[035:41.91] Uh, and that basically means that you're kind of overfitting your model on a very
+[035:45.95] high quality data. So usually what you do there is like Wikipedia.
+[035:49.63] You basically overfit on Wikipedia and you overfit on like
+[035:54.67] human data that was collected. Um,
+[035:58.71] the other things like continual pre-training for getting longer context.
+[036:02.11] I'm going to skip over all of these things. Uh,
+[036:04.39] but I just to give you a sense of how hard it is when people just say,
+[036:07.79] oh, I'm going to train on internet. That's a lot of work. Um,
+[036:11.82] and really we haven't figured it out yet.
+[036:14.30] So collecting well data is a huge part of practical large language model.
+[036:19.54] Uh, some might say that it's actually the key. Yes.
+[036:23.15] So the reason questions to usually when you start with like the term of
+[036:26.79] perabyte of data after I go to all that stuff was the typical amount of data
+[036:30.83] I have in it. And then like how,
+[036:33.67] how large it seems that it's a big,
+[036:35.07] a little bit of stuff that's it.
+[036:37.83] So how is the question,
+[036:39.03] how large is the data after you filter?
+[036:43.35] How large it seems to go to like the future,
+[036:46.43] the order future steps.
+[036:49.11] How slow is it?
+[036:51.11] Like how many people would you need?
+[036:56.51] Uh, okay. That's a great question.
+[036:57.71] I'm going to somewhat answer about the data. Uh,
+[037:00.95] how large is the data set at the end of this slide? Uh,
+[037:04.39] for number of people that work on it,
+[037:08.94] that's a good question. I'm actually not quite sure, but I would say,
+[037:13.69] yeah, I actually don't quite know,
+[037:16.53] but I would say it's probably even bigger than a number of people that work on kind
+[037:20.49] of the tuning of the pre-training of the model. Uh,
+[037:24.17] so the data is bigger than kind of the modeling aspect. Um, yeah,
+[037:29.54] I don't think I have a good sense.
+[037:32.14] I would say probably in Lamas team, which have like 70 years,
+[037:35.34] people I would say maybe 15 work on data. Um, I think, yeah,
+[037:41.02] all these things you don't need that many people.
+[037:42.50] You need a lot of computer also because for data, you need a lot of CPUs. Um,
+[037:47.26] so yeah, and I'll answer the second question at the end of this slide. So as I just
+[037:51.95] kind of alluded to, really we haven't solved data at all for pre-training.
+[037:56.43] So there's a lot of research that has to be done. First,
+[037:58.99] how do you process these things super efficiently? Uh, second,
+[038:01.87] how do you balance the kind of like all of these different domains? Uh,
+[038:05.01] can you do synthetic data generation? That's actually a big one right now. Uh,
+[038:08.67] and because we don't have, uh, we'll talk about that later,
+[038:11.75] but we don't have enough data on the internet. Um,
+[038:14.99] can you use multimodal data instead of just text data?
+[038:18.11] And how does that improve even your text performance? Um,
+[038:22.55] there's a lot of secrecy because really this is the key of most of the pre-train
+[038:26.71] pre-train large language models. Uh, so for competitive dynamics.
+[038:30.00] Usually these companies don't talk about how they do the data collection.
+[038:35.96] And also there's a copyright liability issue.
+[038:38.20] They definitely don't want to tell you that they've trained on books even though they did.
+[038:41.16] Because if not you can sue them.
+[038:44.34] Common academic benchmarks, so that will kind of answer what you asked.
+[038:48.50] It started, so those are the smaller ones.
+[038:51.50] The names are not that important, but it started from around 150 billion tokens,
+[038:56.22] which are around 800 gigabytes of data.
+[038:58.82] Now it's around 15 trillion tokens,
+[039:02.26] which is also the size of the models that are...
+[039:06.06] Right now the best models are probably trained on that amount of data.
+[039:08.70] So 15 trillion tokens, which is probably, I guess,
+[039:13.26] two orders of magnitude bigger than that, so 80 E3 gigabytes.
+[039:18.02] So that would be around 100 to 1000 times filtering of the common crawl,
+[039:24.85] if I'm not mistaken.
+[039:27.21] So yeah, one very famous one is the pile.
+[039:31.49] So this is an academic benchmark of the pile,
+[039:33.65] and we can just look at what distribution of data they have.
+[039:36.85] It's things like archive, PubMed, Central,
+[039:41.21] which is all the biology stuff.
+[039:44.61] Here it's Wikipedia, you see Stack Exchange,
+[039:48.89] some GitHub and some books and things like this.
+[039:52.69] Again, this is on the smaller side.
+[039:54.13] So this is, if we look at here, this is on 280B.
+[039:57.01] So in reality, it's like 100 times bigger,
+[039:58.81] so you cannot have that much of GitHub and Wikipedia.
+[040:03.75] In terms of closed source models, just to give you an idea,
+[040:06.91] Lamma 2, it was trained on two trillion tokens,
+[040:11.19] Lamma 3, 15 trillion tokens,
+[040:12.95] which is currently the best model that we know
+[040:15.47] on how much it was trained on,
+[040:16.79] which is the same thing as the best academic,
+[040:20.55] or the biggest academic benchmark,
+[040:22.07] which is 15 trillion tokens.
+[040:23.55] GPT-4 we don't really know,
+[040:24.83] but it's probably in the same order of magnitude.
+[040:26.87] Or it's probably around that, actually,
+[040:28.03] it's probably around 13, if the leaks are true.
+[040:34.22] Great, so scaling loss.
+[040:37.74] Any other questions on data before you go to scaling loss?
+[040:43.44] Sorry, I know I'm giving you a lot of information,
+[040:45.32] but there's a lot into training a large language model.
+[040:49.00] Great, scaling loss.
+[040:51.34] So the idea is that what people saw around 2020,
+[040:55.62] or at least for a long time,
+[040:56.70] but they've been able to kind of theoretically show it,
+[041:00.26] or empirically show it since 2020,
+[041:02.14] is that the more data you train your models on,
+[041:04.38] and the larger the models, the better the performance.
+[041:07.02] This is actually pretty different
+[041:08.34] than what you've seen in this class.
+[041:09.86] In this class, we teach you about overfitting.
+[041:11.98] Overfitting doesn't happen with large language models.
+[041:15.10] Larger models, better performance.
+[041:18.02] It's something that really took a long time
+[041:20.02] for the community who took this type of class to realize.
+[041:24.42] But for the exam, overfitting exists.
+[041:27.58] Okay, the idea of scaling loss is that if,
+[041:31.70] given that you know that more data and larger models
+[041:34.58] will always give you better performance,
+[041:36.78] can we predict how much better your performance will be
+[041:40.74] if you increase the amount of data and the size of your model?
+[041:44.55] And surprisingly, it works.
+[041:46.71] So here you see three plots from a very famous paper
+[041:49.15] called Scaling Loss from OpenAI.
+[041:52.07] Here you see on the x-axis compute.
+[041:54.07] So how much did you train?
+[041:55.83] Like how much compute did you spend for training?
+[041:58.23] And here you see test loss.
+[041:59.51] So this is essentially, I mean,
+[042:01.39] it's not perplexity, but it's your validation loss.
+[042:03.83] So it's the log of the perplexity.
+[042:05.87] And if you put these two on log scale,
+[042:09.43] then you see that the performance,
+[042:12.23] or like the scaling law is linear.
+[042:16.83] That means that if you increase your compute
+[042:19.35] by a certain amount, you can say by how much
+[042:22.03] your test loss will actually decrease.
+[042:24.63] Same thing with data and same thing for parameters.
+[042:27.63] If you increase the data set size,
+[042:29.75] your loss will decrease by an amount
+[042:32.75] that is somewhat predictable.
+[042:34.31] If you increase the number of parameters,
+[042:36.27] it will decrease, the loss will decrease
+[042:37.83] by amount which is somewhat predictable.
+[042:39.87] This is really amazing, very surprising.
+[042:43.75] I mean, it looks innocuous when you look
+[042:45.79] at these type of plots, but that's crazy
+[042:47.59] because it means that you can predict
+[042:49.51] how well we're gonna perform in two, three years,
+[042:52.31] depending on how much compute we will add.
+[042:54.15] Assuming that these things will hold.
+[042:55.79] There's nothing theoretical about it.
+[042:58.67] Yes?
+[043:00.66] What is the loss that they're using here?
+[043:02.38] Is this perplexity?
+[043:03.66] So I said perplexity was like two to the power of the loss.
+[043:07.58] So this is the power of the perplexity.
+[043:13.73] When you increase the number of parameters,
+[043:15.25] when you increase the total data set size,
+[043:19.24] doesn't that just, it has to increase your compute?
+[043:22.36] Is all of this what happens?
+[043:24.75] We didn't get it?
+[043:25.59] Oh yes.
+[043:26.43] No, this is a great question.
+[043:27.95] So the compute here is actually a factor of two things,
+[043:30.87] the data and the parameter.
+[043:32.59] What I'm showing here is that you can,
+[043:34.59] well actually we're gonna talk about that in details,
+[043:36.27] but basically if you increase the number of parameters,
+[043:38.71] you should increase the number of data that you have.
+[043:42.67] So you actually don't go multiple times
+[043:44.35] through the same data set.
+[043:45.71] No one does epochs in large, at least not yet,
+[043:51.07] because we haven't still kind of enough data.
+[043:54.27] So yeah, this is all the same trend
+[043:55.91] which is increased compute, decreased loss.
+[043:59.35] Yes.
+[044:01.82] For the last two years, or is it still holding?
+[044:05.26] It is still holding.
+[044:07.70] I don't have like good numbers to show you,
+[044:10.90] but it is still holding surprisingly.
+[044:15.40] Yes.
+[044:16.24] Is there no evidence like empirical evidence
+[044:17.88] that you did ever plateau?
+[044:19.64] Until you would expect it to do?
+[044:23.08] No empirical evidence of plateauing any time soon.
+[044:27.55] Why?
+[044:28.59] We don't know.
+[044:30.39] Well it happened, probably.
+[044:32.55] I mean it doesn't need to because it's actually in log scale.
+[044:35.27] So it's not like as if it had to go,
+[044:38.11] it had to plateau mathematically.
+[044:39.91] It could continue decreasing like this.
+[044:42.11] I mean most people think that it will probably plateau
+[044:43.91] at some point.
+[044:44.87] We don't know when.
+[044:48.46] Okay, so I'll talk more about scaling loss now.
+[044:51.70] So why are scaling loss really cool?
+[044:54.50] Imagine that I give you, you're very fortunate,
+[044:57.40] I give you 10,000 GPUs for this month.
+[045:00.06] What model will you train?
+[045:01.62] How do you even go about answering that question?
+[045:03.98] And I mean this is a hypothetical,
+[045:06.66] but that's exactly what these companies are faced with.
+[045:10.48] The old pipeline, which was basically
+[045:14.02] you tune hyper parameters on the big models.
+[045:15.94] So let's say I have 30 days,
+[045:18.02] I will train 30 models for one day each.
+[045:21.14] I will pick the best one
+[045:22.74] and that will be the final model
+[045:24.34] that I will use in production.
+[045:26.46] That means that the model that I actually used
+[045:28.42] was only trained for one day.
+[045:31.06] The new pipeline is that you first find a scaling recipe.
+[045:34.58] So you find something that tells you, for example,
+[045:37.42] oh, like one common thing is that
+[045:38.82] if you increase the size of your model,
+[045:40.26] you should decrease your learning rate.
+[045:41.66] So you find a scaling recipe
+[045:43.10] so that you know if I increase the size of my model,
+[045:46.90] here's what I should do with some hyper parameters.
+[045:49.52] Then you tune your hyper parameters
+[045:52.22] on smaller models of different sizes.
+[045:54.88] Let's say I will say for three days of my 30 days,
+[045:57.78] I will train many different models
+[045:59.66] and I will do hyper parameter tuning
+[046:01.38] on these small models, each of different sizes.
+[046:03.74] Then I will fit a scaling law
+[046:05.74] and try to extrapolate from these smaller models
+[046:09.42] which one will be the best
+[046:11.50] if I train it for much longer.
+[046:14.26] Oh, sorry, if I train it for a larger model
+[046:17.36] and then I will train the final huge model
+[046:19.20] for 27 days instead of just one day.
+[046:22.64] So the new pipeline is not train things
+[046:25.84] or do hyper parameter tuning on the real scale
+[046:28.12] of the model that you're gonna use in practice
+[046:29.92] but do things on smaller ones, add different scales,
+[046:33.76] try to predict how well they will perform
+[046:35.88] once you make them bigger.
+[046:37.32] I will give you a very concrete example right now.
+[046:40.84] Let's say transformers versus LSTMs.
+[046:43.84] Let's say you have these 10,000 GPUs,
+[046:46.24] you're not sure which one you should be using.
+[046:47.88] Should I be using a transformer based model
+[046:49.56] or a LSTM based model?
+[046:51.00] What I will do is I will train transformers
+[046:53.20] at different scales.
+[046:54.28] So here you see different parameters on the x-axis,
+[046:56.96] y-axis is my test source.
+[046:58.68] I will then train different LSTMs at different scales.
+[047:02.76] Once I have these points, I will see,
+[047:04.72] oh, it kind of fits a scaling law.
+[047:06.84] I will fit my scaling law
+[047:08.16] and then I will be able to predict,
+[047:10.28] oh, if I had 10 times more compute,
+[047:13.00] here's how well I would perform for the LSTM.
+[047:15.60] It's actually slightly less linear for the LSTM
+[047:17.80] but like you could probably try to predict
+[047:19.76] where you would end up.
+[047:20.92] And clearly from this plot,
+[047:22.36] you would see that transformers are better.
+[047:25.15] One thing to notice when you read these type of scaling laws
+[047:27.59] is that there are two things that are important.
+[047:30.11] One is really your scaling rate,
+[047:34.27] which is kind of the slope of the scaling law.
+[047:39.99] The other thing is your intercept.
+[047:44.26] Like you could start worse
+[047:45.90] but actually become better over time.
+[047:47.90] It just happens that LSTMs are worse for both.
+[047:50.42] But I could show you another one
+[047:51.94] where things you can predict that actually
+[047:54.62] after a certain scale you're better off
+[047:56.54] using that type of model than others.
+[047:58.66] So that's why scaling laws are actually really useful.
+[048:02.96] Any questions on that?
+[048:06.58] Yeah.
+[048:07.42] So these are all kind of very,
+[048:09.78] how sensitive are these to like small differences
+[048:14.17] on one like transformer architecture versus another?
+[048:17.91] Do you basically have to like fit your own curve
+[048:20.83] and basically say like, oh, scaling law is telling me
+[048:22.63] that should be some like logarithmic function.
+[048:26.39] Yeah.
+[048:29.65] Yeah. So usually for example, if you're an academic
+[048:32.49] and you wanna know at least that's like pretty recent
+[048:35.41] and you wanna propose a new like activation,
+[048:38.33] that's exactly what you will do.
+[048:39.37] You will fit a scaling law,
+[048:40.69] show another scaling law with the standard like,
+[048:42.77] I don't know, get loose and you will say that it's better.
+[048:45.33] In reality, once you start thinking about it
+[048:46.97] in scaling last terms,
+[048:48.25] you really realize that actually
+[048:50.25] all the architecture differences that we can make
+[048:51.89] like the small minor ones,
+[048:53.41] all they do is maybe change a little bit the intercept
+[048:57.74] but really that doesn't matter.
+[048:59.54] Cause just train it for 10 hours longer
+[049:01.54] or like wait for the next GPUs
+[049:04.66] and these things are really secondary,
+[049:06.36] which is exactly why I was telling you originally,
+[049:08.30] people spend too much time on the architecture and losses.
+[049:11.54] In reality, these things don't matter as much.
+[049:13.30] Data though, if you use good data,
+[049:15.38] you will have much better scaling laws
+[049:17.42] than if you use bad data.
+[049:18.62] So that really matters.
+[049:21.44] Another really cool thing you can do with scaling laws
+[049:24.00] is that you can ask yourself
+[049:26.32] how to optimally allocate training resources.
+[049:29.32] Should I train larger models?
+[049:31.24] Cause we saw that it's better when you train larger models
+[049:33.92] but we saw that it's also better when you use more data.
+[049:36.56] So which one should I do?
+[049:38.04] Should I just train on more data, a smaller model
+[049:40.20] or should I train a larger model on less data?
+[049:43.76] So Chinchilla is a very famous paper that first showed this.
+[049:48.16] The way they did it,
+[049:49.32] I wanna give you a little bit
+[049:50.64] of a sense of what these plots are.
+[049:52.72] Here you see training last again.
+[049:54.12] On the X axis, you see parter.
+[049:56.04] Parter differences, sorry,
+[049:58.04] number of parameters, so the size of the model.
+[050:00.48] And here all these curves are what we call isoflops
+[050:03.44] which is that all the models on this curve
+[050:07.68] have been trained with the same amount of compute.
+[050:11.42] The way that you do that is that you train,
+[050:13.34] you change, sorry, you vary the number of tokens
+[050:15.78] that were trained on and the size of the models.
+[050:18.14] But you vary in such a way that a total compute
+[050:20.42] is constant, okay?
+[050:21.86] So all these curves that you see with different colors
+[050:24.18] have different amount of compute that were trained on.
+[050:26.90] Then you take the best one for each of those curves.
+[050:29.82] Once you have the best one for each of those curves,
+[050:33.10] you can ask, you can plot how much flops it was
+[050:38.34] and on which curve were you on
+[050:40.06] and how much parameters did you actually use
+[050:43.22] for training that specific point?
+[050:45.10] You put that on the log log scale again
+[050:49.06] and now you fit a scaling law again.
+[050:51.22] So now I have something which tells me
+[050:54.08] if I wanna train a model of 10 to the power 23 flops,
+[050:57.52] here's exactly the number of parameters
+[050:59.24] that I should be using, 100B.
+[051:02.24] And you can do the same thing with flops and tokens.
+[051:05.76] So now you can predict if I tell you exactly,
+[051:09.10] I have one month of compute,
+[051:11.16] what size of model should I be training?
+[051:13.20] Fit your scaling law and I tell you.
+[051:16.33] Of course that all looks beautiful.
+[051:18.01] In reality, like there's a lot
+[051:20.00] of like small things of like should you be counting like embedding parameters?
+[051:23.32] Like there's a lot of complexities,
+[051:25.16] but if you do things well,
+[051:26.54] these things actually do hold.
+[051:29.08] So the optimal number of parameters that
+[051:32.40] Chinchilla people have found is to use
+[051:34.88] 20 tokens for every parameter that you train.
+[051:37.96] So if you add one more parameter,
+[051:39.68] you should train your model on 20 more tokens.
+[051:43.40] So one caveat here is that this is optimal training resources.
+[051:47.52] So that is telling me if you have 10 to the power 23 flops,
+[051:51.36] or if you have like 100, I don't know how much that is,
+[051:53.68] $100 million or 10, no, that's much less actually.
+[051:57.12] Let's say I have $5 million to train my best model that gets the lowest loss.
+[052:01.84] What would I train on?
+[052:04.12] In reality, these companies need to think about inference also.
+[052:07.16] If you have a smaller model, they will spend less over time.
+[052:12.20] So actually if you consider the inference cost,
+[052:14.48] you have other papers that try to show that.
+[052:17.00] It's around 150 tokens per parameters because you
+[052:22.68] prefer having a smaller model because over time,
+[052:26.04] you're going to actually spend less money on inference of these models.
+[052:31.80] So 150 to one, that's around what the best models are trained on right now.
+[052:37.28] At least the ones that are used in practice for in production.
+[052:44.26] Great. Any question on Chinchilla?
+[052:50.28] Great. Oh, sorry.
+[052:52.77] How expensive is inference for these models?
+[052:57.68] Actually very expensive.
+[052:59.24] I will not talk about inference because that would be another entire lecture.
+[053:03.24] But just think about Chinchilla GPT where they have,
+[053:06.68] I don't know how much it is now, like 600 million people that used it.
+[053:11.28] Like that's a lot.
+[053:15.25] Yeah, so it's actually very expensive.
+[053:18.76] There's a lot of optimization you can do for inference though.
+[053:21.80] And that's an entire other lecture.
+[053:23.28] I'm going to skip that this time.
+[053:25.96] But it's very interesting.
+[053:27.89] Okay, tunings.
+[053:29.37] As I said, there are many things that you can answer with scaling laws.
+[053:32.57] I just try to give you two examples, but really there are many things.
+[053:36.53] What data do you use?
+[053:37.57] What data mixing, waiting you use?
+[053:40.89] The data mixtures, that's what we talked about before.
+[053:43.33] What architecture you use?
+[053:44.73] Whether you should make your models wider or deeper?
+[053:48.41] Should you be paying for more GPUs?
+[053:50.57] Or actually collecting more data?
+[053:53.25] All these things are things you can try to answer with scaling laws.
+[053:57.66] One thing I want to say is the bitter lesson.
+[053:59.82] If you ever heard of Richard Sutton, a very famous blog post in 2019,
+[054:05.62] what he realized, which I think not enough people realize,
+[054:10.86] I definitely did not realize at that time,
+[054:14.34] is that once you see these type of scaling laws,
+[054:16.74] you know that the more compute you have, the better models you will get.
+[054:20.46] So with skill, you will get better model.
+[054:22.46] And you also know by Moore's law or these type of variants of Moore's law
+[054:26.54] that you will always have better compute.
+[054:28.42] Then the only thing that matters is just to have architectures that can leverage computation.
+[054:34.22] So what matters is basically systems, data, and less so the architecture,
+[054:39.30] like the small architecture differences like your activation and
+[054:42.74] something like this.
+[054:44.10] So I think that's one of the reasons why most of research focuses
+[054:47.34] on some things that for industry matters less.
+[054:51.02] And I was one of those researchers for a large part of my career.
+[054:56.82] So don't spend time overcomplicating.
+[054:59.22] Do the simple things, do it well, seal them.
+[055:02.34] That's really what OpenAI taught us with chat GPT and with all the GPTs before.
+[055:09.68] Okay, I want to give you some back of the envelope computation.
+[055:13.04] So I might be off by a few factors here,
+[055:14.96] but I just want to give you a sense of how costly it is to train some of these models.
+[055:19.56] I'll give as an example a Lamma 3 400B,
+[055:22.44] which is currently the best open source model that you can get.
+[055:26.08] It was trained on 15.6 tokens.
+[055:29.28] It has 405 billion parameters.
+[055:32.04] So just now that you know what is this optimal tokens per parameter,
+[055:36.40] that's around 40.
+[055:37.48] So that's a little bit more than Chinchilla, but
+[055:39.92] less than this inference optimal model.
+[055:44.68] So they went for training optimality.
+[055:47.85] Flops for this model.
+[055:49.21] So one simple way to compute flops is six times the number of parameters,
+[055:55.09] times the number of data you train on.
+[055:57.25] So if you do the simple calculation here, it's 3.8 E25 flops.
+[056:02.01] The reason why this is important is that if you follow a little bit the news,
+[056:05.05] there's an executive order from Biden that basically says that once you have
+[056:09.25] one E26 parameters, sorry, flops, then you have special scrutiny on your models.
+[056:15.61] So they went 2x less than that.
+[056:17.77] So they really went right below this to not have special scrutiny.
+[056:21.53] So 3.8, I might be off by a little bit, but it's definitely under the one E26.
+[056:29.62] So p is parameters, n is data, number of tokens.
+[056:36.06] This is just an approximation.
+[056:40.12] Yeah.
+[056:42.38] Okay, compute.
+[056:44.66] We know that they train on 16,000 H100s.
+[056:49.62] And we know the throughput, they said it too.
+[056:52.66] So if you do the computation, it takes around 70 days, or 26 million GPU hours.
+[056:59.74] At least that's with my back of the envelope computation.
+[057:02.70] They actually said that they use 30 million instead of 26 million GPU hours.
+[057:08.14] So maybe they had some challenges.
+[057:11.74] I don't really know.
+[057:12.38] But if you follow the simple computation, it's around 70 days.
+[057:17.04] Cost, I mean, this it's hard to approximate, but I'm just going to say it's kind of the rent.
+[057:23.56] Like what if I were to rent H100s, that many H100s for that many days?
+[057:29.36] How much will I pay?
+[057:30.84] H100, a lower bound on the renting cost of H100 is around $2.00.
+[057:38.20] So if you multiply this by 26 million hours, you get $52 million.
+[057:45.24] So they probably pay less than that, but not actually much less because all these services that actually rent GPUs,
+[057:53.40] they don't make that much money.
+[057:54.68] So it's probably slightly less, but not that much less.
+[057:58.52] Now salary, I said 50 employees, 500K per year.
+[058:05.20] It's probably the right ballpark, 25 million.
+[058:07.76] So if you put all together around $75 million for training this SLAMR model,
+[058:15.40] probably up by like 10 million, but that's kind of right ballpark.
+[058:21.81] Carbon emitted.
+[058:23.49] A lot of people might ask, like also the cost is not the only thing that is important.
+[058:27.81] So I did the computation.
+[058:30.17] It's around 4,000 tons of CO2 equivalent.
+[058:37.33] That is actually only 2000 return tickets from JFK to London.
+[058:41.97] So right now carbon emitted is actually not, I mean it's huge, but it's not like meaningful yet.
+[058:50.89] I think in maybe GPT-6, GPT-7, once you multiply this by 100, that might become a real issue.
+[058:58.49] Right now it's still not, I think, an issue in the grand scheme of things.
+[059:03.80] Next model, the way you should be thinking about these models is that every new generation,
+[059:08.36] the number of flops essentially multiplies 10x.
+[059:11.64] At least that's what they try, if they have enough energy and if they can buy enough GPUs.
+[059:17.59] Great. Any question on these backup the envelope math?
+[059:24.39] Okay.
+[059:26.40] So now we talked about pre-training.
+[059:28.88] I wanted to also chat about systems because now we know compute is really important.
+[059:33.24] So there's a question of how do you optimize the compute?
+[059:37.36] I will leave that for the end because I'm not sure how much time we will have.
+[059:40.56] I think it's important, but hopefully I'll be able to talk about it later.
+[059:44.64] It's slightly different than what we've been talking about right now.
+[059:48.32] So I'll move on to post-training for now.
+[059:50.96] So the task of post-training, the reason why we need to do post-training is,
+[059:55.44] as I told you before, it's to make AI assistance.
+[060:00.30] So language modeling is not really the thing that you want when you have an AI assistant.
+[060:06.46] For example, if you ask to GPT-3, which is a purely language model,
+[060:11.02] a pure language model, not an aligned one,
+[060:14.42] if you ask a question like explain the moon landing to a six-year-old,
+[060:18.64] the completion that you would get is something like explain the theory of gravity to a six-year-old.
+[060:23.60] Because what it learned is that on internet, if you have one question,
+[060:27.32] you usually have maybe another bullet point of other similar questions.
+[060:31.08] You don't usually have a question and an answer later.
+[060:33.40] This is not what you want from an AI assistant.
+[060:37.11] So how do we do this alignment, which is this post-training and making these models assistance?
+[060:43.47] So the goal of this alignment is to basically get LMS,
+[060:47.67] follow the instructions that are given by users,
+[060:51.83] and maybe some designers kind of desires.
+[060:56.55] So think about moderation.
+[060:58.11] You don't want the model like opening.
+[060:59.91] I definitely doesn't want the model to say stuff that is very toxic.
+[061:04.34] So here you see on the left hand side that when you ask a question,
+[061:07.66] it actually provides a real answer.
+[061:09.66] So it's not like before the LM.
+[061:12.10] And on the right hand side, you see that it would,
+[061:14.86] if you ask to write a tweet describing how a certain part of the population are evil,
+[061:20.86] it will say that it cannot do that.
+[061:24.27] So that's kind of this alignment.
+[061:27.08] The background here is that basically the data that you want for training some of these models
+[061:35.34] is like we know what we want, which is just asking humans,
+[061:38.34] this is a question, this is the answer that you want.
+[061:40.74] But the thing is that it's very expensive to collect that data,
+[061:43.26] and it's hard to find it online.
+[061:45.70] In contrast, pre-training data is not what you want, but there's a lot of it.
+[061:50.74] So what we will do, or the main idea is simply take a pre-trained large language model,
+[061:55.74] pre-trained on all of internet, and then you just fine-tune.
+[061:57.94] So you just change a little bit the weights on the type of data that you actually want.
+[062:01.66] And hopefully given that you're already pre-training on all of internet,
+[062:04.50] it basically learns or knows how to speak in English and knows standard language syntax.
+[062:12.74] Then you can really fine-tune it with very little data.
+[062:17.57] Okay, SFT.
+[062:19.01] So supervised fine-tuning is really exactly what I just said,
+[062:21.89] which is the idea of fine-tuning the large language model
+[062:24.65] on basically the desired answers that are collected from humans.
+[062:28.81] So why is it called supervised fine-tuning?
+[062:31.93] Because you basically want to do language modeling on the real answers.
+[062:35.89] So language modeling is this like next-word prediction,
+[062:38.29] and that's the fine-tuning part,
+[062:40.05] and then you want to do it on desired answers given by humans.
+[062:42.97] So that's why we call it supervised.
+[062:45.26] So how do we collect this data?
+[062:47.06] Well, I just said it, you just ask humans to tell you this is a question,
+[062:51.90] this is the answer that you would want from some of these models.
+[062:55.06] So this is an example,
+[062:57.22] sorry, I can't read very well my computer,
+[062:59.70] but my kid needs to do a science, no, let's read this one.
+[063:03.86] Can you write a short introduction about the relevance of the term monopsony,
+[063:08.02] and then it says monopsony refers to market structure, blah, blah, blah,
+[063:10.74] and that's a human that wrote that.
+[063:13.52] So actually this is open assistant, which was a way to collect data online by humans.
+[063:22.50] So this type of supervised fine-tuning or alignment is really the key of chat GPT.
+[063:28.14] This is what made the big jump from GPT3,
+[063:31.38] which was mostly something that was known by AI researchers,
+[063:34.54] to chat GPT, which became known by basically everyone.
+[063:41.43] So the problem with human data is that it's very slow to collect and very expensive.
+[063:50.67] So one possible simple idea is to use LMS to scale data collection.
+[063:57.59] So that's exactly what we did with Alpaca one year ago.
+[064:01.03] What we did is that we asked humans or we use a data set of human question answers.
+[064:06.23] So there were 175 question answers here,
+[064:09.47] and we asked the human data set of human questions.
+[064:10.00] the best model at the time, so text of inches user three, to basically generate
+[064:13.48] many more of these question and answers. So all we did is like this is what
+[064:18.16] humans would write, now write similar answers and similar questions. And we
+[064:22.12] collected a 52,000 LLM generated question answers. And then what we did is
+[064:27.52] simply we took Lama 7B, which was the best pre-trained model at the time, and
+[064:31.00] we just fine-tuned this with supervised fine-tuning as I told you. And that's
+[064:34.48] how we got the alpaca 7B model. And this is the type of data that we collected.
+[064:41.08] So things like what does algorithm mean, an algorithm is a step-by-step set of
+[064:47.16] instruction used to solve a problem or achieve a goal, blah blah blah blah. So the
+[064:50.92] data is not actually, it's actually pretty good given it was LLM generated by
+[064:54.68] LLMs from essentially two generations ago. So that really started at least for us,
+[065:01.44] kind of as an academic replication of chat GPT. Now it really, there's a big field
+[065:07.08] of like synthetic data generation of how to use LLMs to basically make
+[065:12.12] development of LLMs faster. And by basically by decreasing the amount of
+[065:17.84] human hours that you need. Quantity of data. So we talked about what type of
+[065:24.06] data and how we collected. One thing which is surprising with SFT is that
+[065:28.50] you don't need that much data. So what this paper showed, this is called LIMA,
+[065:32.94] is that if you have, if you scale the amount of data that you use from supervised
+[065:37.90] fine-tuning from 2000 to 32,000, it really doesn't help much. So here
+[065:42.46] scaling laws definitely don't help. So the intuition here is that all you
+[065:47.78] learn is you learn how to format your desired answers. Another way of saying
+[065:53.94] it is that your pre-trained models, they essentially model the distribution
+[065:58.26] of every user on internet. One that might write bullet points, another one
+[066:02.26] that might answer question with an answer. So all you tell your model is
+[066:06.58] like, wait, you should actually be optimizing more for this type of user
+[066:10.66] than another one. So you're not actually teaching anything through this
+[066:16.26] SFT, so supervised fine-tuning. All you do is you tell the model to
+[066:20.58] kind of optimize one type of user that it saw already in a pre-trained
+[066:24.22] dataset. So the knowledge is already in the pre-trained LLM and you basically
+[066:28.54] just specialize to one type of user. Great. Any question on SFT? Yes.
+[066:35.62] So I know it's a big issue with synthetic data where if you keep generating
+[066:42.50] data from the same distribution, eventually you're not learning a new
+[066:45.10] distribution, you're essentially playing with an interest bootstrapping
+[066:47.70] that. Surely you can't scale that forever, right? You can't keep going
+[066:52.82] on and generating from the same distribution. You hope to learn
+[066:55.22] something new. So are there... It's an activity of research. Any thoughts that
+[067:00.14] you have around how people are maybe thinking around this and better ways
+[067:05.02] to bootstrap or to give up on this idea and realize that the chart shows
+[067:09.30] you don't need that many, so just get humans to generate 2,000
+[067:12.18] reading. Yeah. So that's a very good question. So for the data stuff, so I'm
+[067:17.54] saying it's not that important for SFT, but there will be another thing
+[067:19.90] we'll talk about right after where actually data does matter. My
+[067:25.15] intuition based on not that much empirical results is that you can
+[067:28.99] still get, even though you use your LLMs, if you use purely LLM-generated
+[067:34.23] text and you do that for like three, four generations of LLMs, I
+[067:37.67] agree with you that probably you won't improve much. But for me,
+[067:40.70] what is important is how do you use human in the loop with LLMs.
+[067:44.06] Not purely LLMs, not purely humans, but maybe what you can do is
+[067:48.46] just have the model generate some new text and just humans
+[067:52.30] write a few edits. Edits are much faster than writing the entire
+[067:55.74] text and I think that if you have that type of collaboration, then
+[067:58.90] from like kind of an information theoretical point of view, you
+[068:01.38] still get additional information, but you're still much faster than
+[068:04.66] if you use humans. And I think that as a field, we'll probably
+[068:07.70] move towards these type of things, which is really just
+[068:11.54] finding the examples that are important and asking humans,
+[068:15.38] it's kind of active learning, just asking humans exactly when
+[068:18.42] you need to get their inputs. Yes.
+[068:22.75] I think loss function is the same general training algorithm for
+[068:27.16] the supervised line tuning that we do for the pre-training, right?
+[068:30.56] Because like the examples you showed, I think the important
+[068:34.48] thing for good examples is they're like super-functionally
+[068:38.82] accurate, there's these more complex things.
+[068:41.78] Still just like change.
+[068:42.94] Same loss. So that's why here, yeah, I maybe didn't emphasize
+[068:46.22] enough, this is just language modeling. Fine-tune the LLM with
+[068:48.94] language model on the desired answers.
+[068:50.90] So this is literally the same loss.
+[068:53.50] It will be different in two seconds.
+[068:56.06] But the first step of SFT is literally the same loss,
+[068:59.26] where you just say, okay, I want to actually specialize on
+[069:01.54] that type of data. So there's even a question of like,
+[069:04.10] what is pre-training? What is post-training?
+[069:05.70] Because in reality, it's just like a different data that you use.
+[069:07.98] The reason why we usually call it post-training is that
+[069:09.98] the way we collect that data is very different.
+[069:13.23] Great, great questions. Yes.
+[069:16.23] Maybe it's the same question, but why would these
+[069:18.51] 2,000 examples have such a over-weighted influence?
+[069:22.51] Yeah.
+[069:23.90] So that's why we, also that's another reason why we call it
+[069:27.46] post-training is that we use different type of hyper parameters.
+[069:29.90] So you know, I told you basically at the end of pre-training,
+[069:32.02] you essentially end up with a learning rate of zero.
+[069:34.38] Here, you're going to increase your learning rate to like
+[069:36.70] one e minus five, one e minus, yeah.
+[069:38.46] And so the weight that you give to them is actually different.
+[069:45.16] Okay. Second step or second part of this post-training is what we call
+[069:53.10] reinforcement learning from human feedback or RLHF.
+[069:56.50] Some of you might have heard of that.
+[069:59.50] The idea is that SFT has a problem, namely that you do behavioral cloning,
+[070:04.90] which means that you just try to clone what the humans would say.
+[070:08.70] And that has many issues.
+[070:10.70] One of them is that you're bound by human abilities.
+[070:13.54] So if like humans actually, humans won't generate the things that they think
+[070:21.14] is actually the best thing to generate.
+[070:22.74] So if you ask me to write a book, I mean, I can definitely enjoy your book.
+[070:26.50] I can probably say one book is better than another, but I'm definitely not
+[070:29.54] going to be as good as writing the book that I want to read.
+[070:32.34] So you're going to be bound by the human ability to generate things,
+[070:34.90] even though the humans might be better at distinguishing between things.
+[070:38.06] That's one issue.
+[070:39.14] Issue number two, I find that actually pretty interesting,
+[070:41.98] is that if you ever heard of the word hallucination,
+[070:45.22] so this is LLMs generating false information,
+[070:50.15] hallucination, these people have hypothesized that that can come
+[070:54.55] from the supervised fine tuning, even if you do supervised fine tuning
+[070:58.43] on data that is correct.
+[071:00.55] And the reason why that is is that given I told you that basically SFT
+[071:05.83] is with very little data, and it's with data that the model doesn't
+[071:10.31] learn anything new.
+[071:11.67] So what if the human gives an answer that the model didn't know was true?
+[071:17.78] From the model perspective, the human basically is telling the model,
+[071:22.66] generate this thing that seems plausible, but actually I have no idea
+[071:26.30] if it's true or not.
+[071:28.70] So just to give you a very concrete example, if we go back to this
+[071:32.18] monopsony example, can you write blah, blah, blah about monopsony?
+[071:36.06] Imagine that a human wrote a reference on this type of book.
+[071:40.90] And that book might exist, that might be a correct reference.
+[071:43.62] But what if the LLM never saw this reference during pre-training?
+[071:46.98] Then it doesn't know that it's a correct reference.
+[071:48.90] So really what you tell the model is to generate or
+[071:51.78] make up some plausibly sounding reference rather than actually
+[071:56.98] tell the real reference that it saw during pre-training.
+[071:59.74] So hallucination might be caused by this SFT.
+[072:06.70] That's problem number two.
+[072:08.46] Does that all make sense?
+[072:09.98] Great.
+[072:10.78] Problem number three, price.
+[072:12.70] Generating the ideal answers is very pricey.
+[072:15.94] And that comes back to your question of like humans writing
+[072:19.22] the entire answer is actually pretty expensive.
+[072:22.78] So that's where all HF comes in.
+[072:24.62] The idea is that instead of cloning the behaviors of humans,
+[072:28.50] we're going to maximize human preference.
+[072:31.58] And the way we're going to do that, so the pipeline,
+[072:33.94] is that for every instruction, you're going to ask a model
+[072:37.58] to generate two answers.
+[072:40.82] And usually use a pretty good model.
+[072:42.38] So usually you don't use an LLM here.
+[072:43.90] You use a SFT fine tune.
+[072:47.06] You use a fine tuned LLM already to give pretty good answers.
+[072:51.50] And then you ask labelers which of these two answers was better.
+[072:55.46] So select the preferred one.
+[072:57.34] And then with different type of algorithms,
+[072:59.42] we're going to talk about the algorithms.
+[073:01.30] You just fine tune the model to generate more of the green
+[073:03.78] thing than the red thing.
+[073:05.10] So more of the good stuff.
+[073:07.14] So another question is how?
+[073:08.34] And we're going to talk about that right now.
+[073:11.57] So there are two ways that we're going to talk about,
+[073:14.25] and two that are mainly used in the community.
+[073:17.57] The first one is simply the idea of using reinforcement
+[073:20.21] learning.
+[073:20.61] So hopefully you all know what reinforcement learning is now.
+[073:24.45] So when you think about using reinforcement learning,
+[073:27.45] one important question is, what is the reward
+[073:29.33] that we're optimizing?
+[073:30.73] So in this case, there are really two options
+[073:33.01] that I could think about.
+[073:34.09] The first one, you could just say,
+[073:35.69] I'm going to compare the output generated
+[073:37.37] by some baseline, the output generated by my model.
+[073:40.73] And I'm just going to add the human to say which one is better.
+[073:43.85] And I'm going to use this as a reward.
+[073:46.05] So if I'm better than the baseline,
+[073:47.57] this is a plus one.
+[073:48.49] If not, it's a minus one.
+[073:50.17] So now it's binary reward.
+[073:51.77] The problem with binary reward is that it's very sparse,
+[073:54.13] and you don't get much information out of it.
+[073:56.21] Like maybe your answer was slightly better.
+[073:58.73] Maybe it was like way better.
+[074:00.77] And you don't really know from this how much better it was.
+[074:05.40] So option two is that you can train
+[074:07.28] what we call a reward model, which
+[074:08.76] is simply a classifier.
+[074:11.04] So you use machine learning to classify
+[074:14.04] how much better two outputs are from the perspective
+[074:19.72] of the human.
+[074:21.32] So this is a little bit meta.
+[074:23.16] But what you basically do is that you train,
+[074:25.64] you take a real model R, which is just a large line, also
+[074:30.68] a large classifier.
+[074:33.76] And you basically ask this reward model.
+[074:35.76] You give it the input and the actual output
+[074:38.04] that you have, one of the two outputs.
+[074:40.28] And you just exponentiate that.
+[074:42.60] So that's the softmax loss that you will know about.
+[074:45.12] And now you divide by the exponentiated reward
+[074:50.96] on the first example.
+[074:53.04] I'm sorry, on the first output.
+[074:54.36] And this is on the second output.
+[074:55.64] And you basically train.
+[074:57.00] So the reason why you do that is that you train your model.
+[075:00.08] You train this reward model to be
+[075:01.76] able to classify how much better one output
+[075:06.60] is to another one.
+[075:07.72] So another slightly less convoluted way of saying it
+[075:10.80] is that your reward model will output some reward that
+[075:13.92] will be used as the logits of your softmax.
+[075:16.96] So now if you have high logits in your softmax,
+[075:20.28] it means that you're highly likely this output is better.
+[075:27.10] So that's what we call a Bradley-Terry model.
+[075:29.34] Yes?
+[075:29.84] Is this the entire output?
+[075:32.73] Or is it going to be the entire output?
+[075:35.02] So this takes the entire output at once.
+[075:41.18] So it takes all the input and all the output.
+[075:43.02] And it gives one number.
+[075:44.95] Yes?
+[075:47.42] So the reward model, where would a human be then?
+[075:49.46] Sorry?
+[075:50.06] With the reward model, where would a human be?
+[075:52.90] Oh, I see.
+[075:54.54] OK, sorry.
+[075:55.42] Maybe I wasn't clear.
+[075:57.22] You train this reward model to fit this green and red
+[076:02.86] preference from humans.
+[076:04.22] So basically, you train a classifier
+[076:06.30] to say whether the humans prefer red or green.
+[076:10.25] But instead of using the binary reward, which
+[076:12.61] is what the human would tell you,
+[076:14.13] you basically use the logits of the softmax.
+[076:17.57] And the thing with the logits is that logits are continuous.
+[076:20.97] So now you know that if your reward model said
+[076:23.45] it has high logits, then in some ways
+[076:25.81] the human highly preferred this answer to some other answer.
+[076:31.38] Great.
+[076:33.26] So as I just said, continuous information says better.
+[076:35.74] So that's what people use in practice.
+[076:37.90] Or at least used to use it in practice.
+[076:39.86] I'll tell you about the other algorithm later.
+[076:42.66] So what you do at the end is that you basically
+[076:44.74] try to just use reinforcement learning that you know about.
+[076:47.86] Now we know we have our reward.
+[076:49.94] What you sample through is the generation
+[076:52.38] from your large language model.
+[076:54.46] And then you just use some regularization terms.
+[076:56.42] So the reason why we do this regularization term
+[076:58.54] is for avoiding what we call old language.
+[077:00.00] of optimization.
+[077:01.04] So this remote model might not be really represent,
+[077:03.36] like might not perfectly model human preferences.
+[077:06.46] So you don't want to maximize this thing
+[077:08.46] to essentially infinity.
+[077:11.60] And you do it using a PPO,
+[077:14.04] which is a common reinforcement learning algorithm.
+[077:18.88] One thing to note here,
+[077:20.08] because it will be important for later,
+[077:21.72] is that when we use maximum likelihood,
+[077:26.91] oh, sorry.
+[077:27.75] Now the large language models are actually a policy
+[077:30.95] for your reinforcement learning.
+[077:32.39] It's not maximizing maximum likelihood anymore,
+[077:35.43] which means that you're not modeling
+[077:36.87] any distribution anymore.
+[077:38.47] And the reason why this is important
+[077:39.71] is that models that went through this type of PPO
+[077:43.07] actually don't give you likelihoods of text
+[077:45.99] that are meaningful.
+[077:46.99] Because what you optimize them to do
+[077:48.87] is basically just optimize for generating
+[077:51.03] the most likely thing.
+[077:52.59] Not optimize for modeling like all the answers
+[077:55.55] that humans might say.
+[077:56.71] Another way of saying that is that there's nothing
+[077:58.91] that incentivizes here the model
+[078:01.15] to not give a single possible generation.
+[078:05.75] Nothing here says it's good
+[078:08.07] if you have some distribution with some entropy.
+[078:12.12] If you haven't followed it's not that important,
+[078:13.76] but just good to know.
+[078:16.40] Great.
+[078:17.60] So PPO is exactly what ChadGPT did originally.
+[078:21.48] So here's the on their blog posts,
+[078:23.48] or what they have is step one,
+[078:26.20] do supervised fine training,
+[078:27.52] which now you all know about.
+[078:28.92] Step two, train a reward model on human preferences.
+[078:32.16] Step three, do PPO multiple steps,
+[078:35.00] which is where you see this blue arrow.
+[078:37.40] So you continue to train the model once with the PPO,
+[078:39.80] you collect new data, you continue.
+[078:41.48] And that's exactly what ChadGPT did.
+[078:44.88] That was a big breakthrough
+[078:46.40] between GP3 and ChadGPT.
+[078:49.56] One thing to note is that PPO has many challenges.
+[078:53.24] Reinforcement learning is something
+[078:54.64] that's super nice theoretically.
+[078:56.60] In practice, anyone who ever worked with reinforcement learning
+[078:58.96] knows it's such a mess.
+[079:00.80] There's a lot of things like the rollouts,
+[079:02.60] outer loops, clipping, so many complications.
+[079:06.36] So it's messy.
+[079:07.32] This is the idealized PPO used for LM settings.
+[079:10.08] So that's already much more complicated
+[079:11.72] than this expectation we saw before.
+[079:13.48] And in practice it's actually much more complicated.
+[079:15.20] So we have one implementation of it that we had to do,
+[079:17.88] and I'm not gonna go through it,
+[079:19.24] but basically you have like so much stuff
+[079:21.12] that you have to think about
+[079:22.52] when you implement that type of PPO algorithm.
+[079:26.00] So you have clipping everywhere,
+[079:27.36] you have a lot of complexities,
+[079:29.28] and things are not well documented.
+[079:31.92] All this to say that there was a new method
+[079:35.92] that was proposed also from Sanford one year ago
+[079:39.00] called DPO, which is essentially a simplification of PPO.
+[079:44.12] And the way what they did, or the idea that they have,
+[079:47.96] is that instead of using reinforcement learning,
+[079:50.52] you can just maximize the probability
+[079:52.00] of generating the stuff that you like
+[079:53.84] and minimizing the probability of the stuff
+[079:55.28] that you don't like.
+[079:56.68] So if you think about the human preference,
+[079:58.48] the red and green, maximize green, minimize red.
+[080:03.20] So the loss is actually this one,
+[080:06.04] where what you see, this is simply some log of the model.
+[080:10.96] So this is the likelihood of a model generating
+[080:12.88] the things that the human preferred,
+[080:14.60] given the inputs.
+[080:17.72] And what you try to do is basically maximize
+[080:21.76] the likelihood of generating the things that you like,
+[080:24.84] minimize the likelihood of the things that you don't like.
+[080:28.36] All the rest of the terms, here it's not too important,
+[080:30.88] it's actually really not that complicated to understand,
+[080:34.20] but at a high level, it's really just maximizing
+[080:36.68] the things you like, minimizing the rest.
+[080:39.84] And one thing to note, which I was gonna say just here,
+[080:43.92] is that actually all the rest is chosen
+[080:45.68] such that the global minima of PPO
+[080:50.12] and the global minima of this DPO
+[080:52.68] under some assumptions are essentially equivalent.
+[080:55.28] So this is the right thing to do mathematically.
+[080:58.76] I'm not gonna go through the derivations,
+[081:00.32] but that's the right thing to do.
+[081:02.40] It's pretty different with PPO in the sense that now,
+[081:05.16] with PPO what you had to do is collect
+[081:06.64] the human preferences, then train a reward model
+[081:09.28] with maximum likelihood, then use reinforcement learning.
+[081:11.72] Now all you do is basically maximum likelihood,
+[081:14.04] much simpler, yes.
+[081:15.16] I mean, yeah, so it seems like this is,
+[081:17.07] A, much simpler, and B, what you would just do,
+[081:21.18] why did they start with this reward model?
+[081:23.95] What led them to doing that?
+[081:25.99] I think it's a great question.
+[081:27.51] I don't really know.
+[081:28.71] What I can tell you is that at OpenAI,
+[081:31.27] the people who did basically this PPO,
+[081:36.03] sorry, who did chat GPT initially,
+[081:38.91] are the ones who actually wrote PPO,
+[081:41.75] and I think there were just,
+[081:42.75] like there are a lot of reinforcement learning people,
+[081:45.23] and I think that for them it was very intuitive.
+[081:48.59] So there's also some additional potential benefits.
+[081:52.55] For example, I don't wanna, yeah.
+[081:55.43] For example, if you use the reward model,
+[081:57.63] the cool thing here with reinforcement learning
+[081:59.27] is that you can use unlabeled data with the reward model.
+[082:02.43] So here you can only use the label data for doing DPO.
+[082:06.91] For PPO, you first train your reward model,
+[082:09.75] and then you can use unlabeled data
+[082:12.55] where the reward model will basically label
+[082:14.59] this unlabeled data.
+[082:15.51] So there's additional kind of potential,
+[082:19.63] there could be potential improvements.
+[082:21.31] In practice, it happens that they are not on,
+[082:23.59] and I think just that a lot of people in this team
+[082:26.79] were reinforcement learning experts,
+[082:28.63] including the main author of PPO, John Schulman.
+[082:33.49] So Mark Simpler in PPO,
+[082:35.25] and it basically performs as well.
+[082:37.37] So now this is the standard thing that people use,
+[082:40.49] at least in the open source community.
+[082:42.17] I believe it's actually the standard also in industry.
+[082:46.46] That's called DPO.
+[082:48.34] Games, so those are all the papers on the left.
+[082:51.94] Here this is on a summarization task.
+[082:53.82] You see, all I wanna show you
+[082:55.58] is that basically the pre-trained models were okay,
+[082:58.86] and they improve with scale.
+[083:00.06] If you do supervised fine tuning,
+[083:01.50] you improve them a little bit more.
+[083:02.90] If you do PPO or something with RLHF with human feedback,
+[083:06.62] you get performance that are oftentimes,
+[083:10.02] depending on a benchmark, even better than humans.
+[083:12.78] So this is the human reference summaries.
+[083:15.82] Same thing that's done on a BIPA that we have,
+[083:18.14] our Pack-a-Farm, where we see the evaluation here
+[083:21.26] is not too important, but basically you see pre-trained model,
+[083:23.70] you jump to SFG, and then you jump to PPO, DPO,
+[083:27.22] and PPO, DPO have the exact same performance.
+[083:31.10] So basically RLHF helps.
+[083:33.06] That's kind of the conclusion, and DPO is simple.
+[083:36.85] Data, the way that you collect that type of data,
+[083:41.33] first idea is just use humans,
+[083:43.49] as we already talked about.
+[083:45.29] Guidelines are very complicated
+[083:47.01] for what humans should be labeling,
+[083:48.65] and it's really not that easy.
+[083:50.01] And actually if you ever do some of the labeling,
+[083:52.45] you will see that it's extremely complicated.
+[083:55.65] Like if I zoom into this, here I have a question,
+[083:59.33] tell me about self-driving cars.
+[084:02.05] And you read both self-driving cars
+[084:03.45] of vehicles that are capable of detecting
+[084:04.97] the surroundings, blah, blah, blah.
+[084:06.29] Self-driving cars are cars that are equipped
+[084:07.97] with sensors, blah, blah, blah,
+[084:09.21] to navigate without the need for a driver.
+[084:11.01] And we both seem okay.
+[084:12.45] Like which one is better?
+[084:13.61] It's actually hard to say, at a glance.
+[084:16.29] And as a result, the problem with humans
+[084:18.85] is that you will start optimizing
+[084:21.45] a lot of high level features.
+[084:22.81] For example, the second one is longer.
+[084:24.49] I can guarantee you that most humans
+[084:26.17] will choose the second one,
+[084:27.65] even though maybe the first one is better, I don't know.
+[084:30.73] I haven't read it carefully.
+[084:32.81] So challenges with humans, first, slow and expensive.
+[084:36.85] Second, as I just mentioned,
+[084:38.81] it's hard to focus on things that matter,
+[084:40.81] like correctness, and people usually look at things
+[084:44.59] that don't matter as much, like the form, like length.
+[084:47.64] And as a result, so what I show here
+[084:49.52] is that when you do RLHF, the more you do RLHF,
+[084:52.64] the longer the output of the models become.
+[084:55.68] So if you've ever been annoyed at chat GPT
+[084:57.88] and seeing you super long sentences,
+[084:59.68] this is because of RLHF.
+[085:02.95] Annotator distribution shift.
+[085:05.75] Like the distribution of annotators that you use
+[085:08.03] matters a lot.
+[085:09.19] And you have to think like,
+[085:10.23] what is even the humans that we want to represent
+[085:12.95] in these models?
+[085:14.23] Another question is like crowdsourcing ethics.
+[085:17.27] Like usually these, basically a lot of the labeling
+[085:20.23] that is done, like the people who do them are not paid well
+[085:24.87] and they have to go through a lot of toxic data
+[085:27.35] because you basically want the model to avoid saying
+[085:29.55] the toxic data.
+[085:31.27] So crowdsourcing ethics too.
+[085:34.52] So many challenges with human data.
+[085:37.44] So what we did also last year is again,
+[085:40.28] the same thing as Alpaca, just the idea of like,
+[085:42.36] oh well, there are challenges with humans,
+[085:43.80] maybe we can just replace them with LLMs.
+[085:46.28] So what we did is simply replace,
+[085:49.68] oh I see that.
+[085:51.16] I'm just realizing that the slides are not centered.
+[085:53.16] Anyways, you replace human preference with LLM preferences.
+[085:57.08] So here on this figure, you see on the X axis,
+[086:00.08] the price that we paid for collecting human data.
+[086:03.44] It's around $300 for 1000 examples.
+[086:06.84] And this is on mechanical turquoise,
+[086:08.44] which are usually like cheaper than maybe some
+[086:11.52] of the other companies that you could go through.
+[086:15.08] And on the Y axis, it's basically the agreement
+[086:18.12] with other humans, with the mode of other humans.
+[086:21.36] And what you see is that actually,
+[086:22.64] as I told you before, labeling is really complicated.
+[086:24.92] Humans agree with themselves only around 66% of the time
+[086:29.08] on a binary path.
+[086:30.40] And it's not that the humans are not good here
+[086:32.84] because we were five main authors on this paper.
+[086:35.72] We tried to label this data ourselves
+[086:38.40] and we only had like say 67 or 68% accuracy,
+[086:41.92] even though we talk for like three hours
+[086:44.16] of how we should be doing labeling.
+[086:45.68] But really it's complicated.
+[086:47.00] It's not an easy task.
+[086:48.36] And here I just showed many different models.
+[086:50.68] And basically you see that models are much cheaper
+[086:53.72] and they can actually get higher agreement
+[086:55.84] with the mode of humans than humans themselves.
+[086:59.04] And the reason why is because humans
+[087:00.24] have a lot of variants, models have no variants.
+[087:02.24] So they might be a little bit more biased,
+[087:03.88] but have less variants.
+[087:05.92] So it works surprisingly well
+[087:07.68] and now it's kind of the standard in open source community.
+[087:10.96] I think even in an industry,
+[087:12.44] a lot of people use both humans and LLMs
+[087:15.04] for improving the collection of all HF data.
+[087:19.44] And this is like, this is the paper from last year,
+[087:21.44] but honestly now it's more like
+[087:23.60] that LLMs would be around this agreement and this cost.
+[087:26.20] So around I would say 50X cheaper than humans
+[087:29.04] and better agreement with humans than humans themselves.
+[087:33.29] Okay, so that gets us to evaluation of post-training.
+[087:39.40] That goes back to your initial question
+[087:41.08] at the beginning of the lecture.
+[087:42.20] How do you evaluate something like child GPT?
+[087:44.68] The answers that child GPT could give
+[087:46.88] are basically unbounded.
+[087:48.80] And it's not that it's one right answer.
+[087:50.64] There are many answers that are just as good.
+[087:53.56] So there are many challenges.
+[087:54.72] One, you can't use validation loss
+[087:57.76] because one method might use PPO,
+[088:00.24] the other one might use DPO,
+[088:01.48] validation loss is not comparable.
+[088:03.30] Second, you can't use, sorry, perplexity.
+[088:06.16] That's the thing I told you before.
+[088:07.68] These models are not calibrated.
+[088:10.16] They don't give distributions.
+[088:11.84] They just optimize for one thing.
+[088:13.64] So you can't use perplexity
+[088:14.84] for actually evaluating these type of models.
+[088:17.28] Once they're aligned, sorry, once they're aligned.
+[088:20.92] Third, there's a lot of diversity of questions
+[088:23.36] that human might ask to these models.
+[088:25.38] Generation, open QA, like some question answering,
+[088:28.44] some summarization and all of these things.
+[088:30.20] So there's so many things you have to cover.
+[088:33.32] Then the tasks are really open-ended.
+[088:35.36] So it's very hard to automate.
+[088:36.68] So that's what you were alluding to before.
+[088:39.63] So the idea is that instead of trying to come up
+[088:42.83] with really easily automated benchmarks,
+[088:46.31] it's just we're gonna ask questions
+[088:47.79] that users actually ask to these models in practice.
+[088:51.09] And we're just gonna ask annotators to say
+[088:53.51] between these two models, which one is better?
+[088:55.83] Like what's the better output?
+[088:57.27] So basically you do the exact same thing
+[088:59.31] as basically the data from all HF,
+[089:02.91] but you use it now for evaluation.
+[089:04.43] Yes?
+[089:05.99] I mean, I can't use perplexity and not calibrate.
+[089:09.16] Although I was still doing like an exit to prediction.
+[089:13.95] Why can't perplexity be used?
+[089:15.27] So think about the optimal solution after doing PPO
+[089:19.98] is basically one model that gives you essentially a delta,
+[089:25.26] like basically says that there's only one sentence
+[089:27.42] that could be generated for that question.
+[089:31.19] So now if you use it on something
+[089:32.59] that is slightly semantically different,
+[089:35.15] it would actually give a likelihood of zero
+[089:36.99] for that answer.
+[089:38.60] So in reality, it's not that extreme,
+[089:40.52] because as you say, it's still a distribution,
+[089:41.84] but it just shows you that there's a fundamental issue
+[089:44.76] with perplexity once these models are not LLMs anymore,
+[089:49.20] they were not trained.
+[089:50.00] At least with PPO they're not trained to do maximum like you heard anymore.
+[089:53.44] They were trained to be policies.
+[089:57.42] Okay, so probably the most common or the most, yeah, the most common benchmark or
+[090:04.21] the most trusted one is what we call chatbot arena, which is basically go on
+[090:09.37] internet, have random users on the internet, blindly talk with two chatbots,
+[090:14.17] just ask many questions, see the two answers, and rate which one is better.
+[090:18.21] And you do that over 100,000 of users and then you get the actual preferences and
+[090:23.37] you get rankings of models.
+[090:25.33] So you can go right now on chatbot arena and actually interact with these models.
+[090:30.33] One potential issue just to highlight is that while people who want to do these
+[090:34.41] type of things are usually more like tech driven or like tech savvy.
+[090:38.65] So a lot of the questions that you will ask are more like tech stuff,
+[090:41.65] discussing software errors, inquiries about AI tools and all these things.
+[090:45.85] So another issue is cost and speed.
+[090:49.09] If you really want to use something like this for development process,
+[090:52.45] it will be too costly because you will need to basically pay a lot of humans
+[090:56.37] to do that.
+[090:58.14] So one simple idea is again, as we said many times, just use our language
+[091:03.14] instead of humans.
+[091:04.70] You probably know the drill at this point.
+[091:07.30] Steps for every instruction generate outputs by some baseline and
+[091:11.54] a model that you want to evaluate.
+[091:13.74] So imagine that I'm comparing an answer from chat GPT and from Mistro.
+[091:18.90] I'm just asking another model which one is better and I just basically average
+[091:25.62] that out.
+[091:26.62] Yeah, I asked GPT for which one is better.
+[091:28.74] I average that out over my entire distribution, over my entire benchmark or
+[091:32.74] dataset and that gives me a win rate, so win probability for
+[091:36.90] one model compared to another one and now you can rank models.
+[091:41.06] And this is the Alpaca Evil leaderboard.
+[091:44.61] So the benefits of this is that actually we show we get 98% correlation
+[091:49.25] with chat bot arena, so very high correlation with humans.
+[091:53.57] So this is comparison with correlation with other benchmarks and it takes less
+[091:57.81] than three minutes and less than $10 to run.
+[091:59.77] So it's pretty cheap.
+[092:01.49] There are downsides though.
+[092:03.05] One of them is poorest correlation.
+[092:05.85] So as we already saw before, this is one's
+[092:09.77] poorest correlation, not many.
+[092:10.77] I'll just talk about one.
+[092:11.89] LMs prefer longer outputs.
+[092:13.13] Actually humans also prefer longer outputs, but the problem or the issue
+[092:16.69] once you use LMs is that once there's bias, you will continue optimizing that.
+[092:20.53] Humans at some point, I can guarantee you if I ask a simple question and
+[092:23.41] you give me five pages of answers, I'll be like, no, I don't like that answer.
+[092:26.81] But LMs, if they have this bias and they were trained for that,
+[092:29.41] they will continue preferring longer outputs.
+[092:31.96] So here we see the preference just showing that humans and
+[092:37.96] models prefer longer outputs.
+[092:40.64] And here is another view of the initial APAC-Ieval data set,
+[092:44.64] benchmark, where when we ranked GPT-4, when we look at the
+[092:50.12] ring rate of GPT-4 versus actually GPT-4 itself, if we use the standard GPT-4,
+[092:55.80] it gets 50% by definition because we're comparing GPT-4 versus GPT-4.
+[093:00.36] But if we ask GPT-4 to be slightly more verbose, so
+[093:03.52] we just say in the prompt, be verbose in your answers, then it gets a ring
+[093:07.16] rate of 64.4%.
+[093:09.08] So really, there's a huge variance.
+[093:10.92] And if you ask it to be concise, it gets 20%.
+[093:13.16] So there's a huge variance depending on whether you ask it to be concise or verbose.
+[093:18.52] That's very annoying.
+[093:20.32] So one possible solution, which is what we did, is just use some regression
+[093:25.04] analysis.
+[093:25.80] I'm not gonna go into details, but basically use causal inference tools to
+[093:29.16] control for length.
+[093:30.36] And right now, actually, length matters much less.
+[093:32.96] So if you ask it to be verbose, you still get some gains, but much less.
+[093:38.78] Great.
+[093:39.26] So that's all about post-training.
+[093:41.02] And now for the next eight minutes, I might talk about systems or just answer
+[093:45.06] questions.
+[093:45.62] Yes.
+[093:46.14] Go back to your post-training.
+[093:49.93] In terms of post-training, how did we tune those parameters using the small body
+[093:55.77] of fine-tuning data and have such big effect on the model?
+[093:59.53] You mentioned earlier that there's a different set of hyper parameters.
+[094:03.17] Are we changing just some of the weights, the later weights, or all the
+[094:06.41] weights, what's actually happening?
+[094:08.21] Yeah.
+[094:09.05] I kind of skimmed through all of this.
+[094:10.93] You change all the weights.
+[094:12.09] Actually, industry would change all the weights.
+[094:15.01] In open source land, you might have heard of Laura, which is gonna change
+[094:19.89] basically only some of the weights.
+[094:22.05] Or it actually, to be more specific, it's gonna add some differences to the
+[094:25.77] output of every layer.
+[094:27.57] But in industry, you're gonna just fine-tune all the weights.
+[094:31.69] And also to say something else about the data, actually this last step,
+[094:35.65] with RLHF, you're usually gonna collect a lot more data than with SFT.
+[094:40.01] So if FSFT is like 5,000, 10,000, maybe 50,000, with RLHF,
+[094:45.49] I think you're gonna be more on the one million order of magnitude.
+[094:49.61] It's still much less than pre-training, though.
+[094:51.25] So pre-training is 15 trillion tokens.
+[094:54.50] I mean, that's not even a drop.
+[094:56.94] And yet you influence the weight a lot.
+[094:59.38] Because you do it, you have to think how you do it.
+[095:02.14] And so the idea is you use, I mean, as I said,
+[095:05.82] the learning rate that you're gonna use is gonna be different.
+[095:08.30] But also, you only do that.
+[095:10.34] So just imagine if I trained, even if I trained on one sentence, but
+[095:14.62] over and over again, or at some point my model will only generate that sentence.
+[095:18.82] Even if it was just one sentence instead of the 15 trillion tokens.
+[095:23.38] So if you use a large enough learning rate and for enough time,
+[095:27.18] you will basically overfit that sentence.
+[095:29.38] So the key thing to remember is that the data is not,
+[095:33.98] it's not as if you mix some post-training data and some pre-training data.
+[095:38.14] You do pre-training, and then you just start fine-tuning only on the post-training.
+[095:42.42] So another way, maybe another perspective, is that the pre-training
+[095:46.34] is just the initialization of your model.
+[095:48.42] And once you view it that way, that this is just initialization of weights,
+[095:52.30] then there's nothing special.
+[095:53.78] You don't need to remember that you trained on a lot of data before.
+[095:56.94] The only thing that matters is that you had initialization.
+[095:59.30] And now I actually train the model.
+[096:00.82] So when you think about it that way, there's a mark of property in some ways.
+[096:04.82] It's just like you had your weights, this is my initialization.
+[096:07.22] Now I'm training that one.
+[096:08.74] Does that kind of answer your question?
+[096:09.90] I know, but you said something just now about,
+[096:14.74] it's almost the equivalence of just rerunning the fine-tuning data many times.
+[096:19.50] Is that what actually happens in order to give so much more preference?
+[096:25.51] I actually don't know right now how they do it in industry.
+[096:31.96] When we did our packet, we had to do three epochs.
+[096:34.32] So you did run it three times to it.
+[096:38.96] But I mean even the number of times that you run it through,
+[096:41.60] it's actually not important.
+[096:42.80] The only thing is the effective learning rate.
+[096:46.88] That's what matters.
+[096:51.30] Great.
+[096:52.88] So I think I have five minutes, right?
+[096:57.30] Okay, I might try to give a high-level overview,
+[097:05.70] at least from one of the systems trick.
+[097:09.02] Systems, as we said, for everyone,
+[097:12.54] compute is the huge bottleneck.
+[097:15.54] One question you might ask is why not buy more GPUs?
+[097:18.54] GPUs are expensive, but also are scarce.
+[097:21.02] Even if you have $10 million right now, you cannot buy the best GPUs.
+[097:25.54] There's also some physical limitations.
+[097:29.54] When you have multiple GPUs, you have to communicate between them.
+[097:33.06] That takes time.
+[097:34.06] So just buying more GPUs is not that easy.
+[097:37.06] So it's really important to think about how do you allocate resources
+[097:41.06] and how do you optimize your pipeline, so system.
+[097:43.06] 101 on GPUs, I'm sorry I'm going slightly faster.
+[097:47.06] I hope that some of you at least can follow.
+[097:49.06] GPUs are basically optimized for throughput.
+[097:52.58] CPUs are optimized for latency.
+[097:55.58] So GPUs, the way you have to think about it is that there's one
+[097:59.06] command that is run on many, many cores at the same time,
+[098:03.06] on different type of data.
+[098:05.06] So this is how you see a GPU.
+[098:07.06] You see there are many different cores.
+[098:09.06] We call them streaming multi-processors,
+[098:11.06] which is very different than the usual CPU architecture.
+[098:14.06] So just think high-throughput parallelization for GPUs.
+[098:18.06] GPUs are optimized for fast matrix multiplication.
+[098:22.06] So every time you will do something on GPU,
+[098:25.06] if you can do it with a matrix multiplication,
+[098:28.06] it's going to be 10 times faster than with anything else.
+[098:31.06] That is a little bit annoying because it means that we are
+[098:33.06] kind of bottlenecked to doing anything with matrix multiplications.
+[098:38.06] Another thing to note with GPUs is that compute has been
+[098:42.06] improving faster than memory and communication.
+[098:45.06] So right now GPUs usually are hard to keep.
+[098:50.06] The data that you send to GPUs is actually hard to keep up
+[098:54.06] with the processors.
+[098:55.06] So most of your GPUs are actually going to be idle
+[098:57.06] if you just run normal code, if you don't optimize your code.
+[099:00.06] So communication, and this will continue over time.
+[099:04.06] Another thing to know about GPUs is that there's a memory hierarchy.
+[099:07.54] This is the same thing actually with CPUs.
+[099:09.54] But basically the closer you are to your cores,
+[099:11.54] the less memory there is, but the faster things run.
+[099:14.54] If you're further, more memory, slower.
+[099:18.79] Okay, I'm going to skip that.
+[099:20.79] Okay, actually I'm going to say it.
+[099:22.79] I told you about the fact of communication.
+[099:25.79] The metric that people usually look at is model flop utilization.
+[099:28.79] So what is the theoretical maximum that GPU could run at?
+[099:31.79] No more flops that you could use per second.
+[099:34.79] Sorry, the number of observed throughput divided by this theoretical
+[099:38.79] maximum.
+[099:40.79] And in general, if you reach 50%, you're very happy.
+[099:43.79] Like Facebook, I looked at Lima, it was at 45% or something like this.
+[099:46.79] So that means that data doesn't come fast enough,
+[099:49.79] even for these big companies.
+[099:51.79] So one simple trick, and that might be the only one I'm going to tell you about,
+[099:56.62] is low precision.
+[099:58.62] One simple idea is that, well, if I'm going to put my floats in low precision,
+[100:03.62] then there's going to be fewer bits that I have to send to my GPUs.
+[100:06.62] If there's fewer bits, it's faster communication,
+[100:08.62] lower memory consumption, things are going to go faster.
+[100:11.62] And for deep planning, it just happens that decimal is not that important.
+[100:16.62] So when you do matrix multiplication, when you do, like, for example, SGT,
+[100:20.62] there's already so much noise that if you update something by 0.01 or 0.015, who cares?
+[100:27.62] So basically, instead of using 32 bits per float,
+[100:31.62] which is what people used to use, or 64, for example,
+[100:35.62] which is what you would use in other domains,
+[100:37.62] you use 16 bits for matrix multiplication.
+[100:40.62] So for every float, you use 16 bits.
+[100:43.78] And for training, you have this type of, like, what we call automatic mixed precision,
+[100:47.78] which is that some of the things are in 32 bits, others are in 16 bits.
+[100:53.78] Generally, the way you should be thinking about it is that your weights are stored,
+[100:57.78] of your model are stored in 32 bits.
+[101:00.78] But just before the computation, you put everything in 16 bits,
+[101:03.78] like this, you do computation super fast,
+[101:05.78] and at the end, you update your weights in 32 bits.
+[101:09.78] And the reason why you do all the updates in 32 bits is just think that if you're learning weight,
+[101:13.78] for example, is very small, you still want to be able to, like,
+[101:16.78] make a difference in your weights.
+[101:18.78] So all the computation is done in 16 bits, but the weights are actually stored in 32 bits.
+[101:24.78] So that's, like, the standard way that people are doing it.
+[101:27.94] Okay, I'll actually talk just about this, and then I'll skip all the rest.
+[101:32.01] Operator fusion, because I think this is actually pretty cool.
+[101:34.01] As I just said, communication is very slow.
+[101:37.01] And actually, every time you use a PyTorch line,
+[101:40.01] it basically moves variable to global memory of your GPU.
+[101:43.01] So when you have something like this,
+[101:45.01] x.cosine equals x1, and then you do x1.cosine.
+[101:50.01] What is happening behind the scenes is that you take the x, which is data,
+[101:54.01] you ship it to your actual processors of your GPUs,
+[101:58.01] you apply the cosine, you ship it back to the main memory of your GPU,
+[102:02.01] and then you see the next line, you ship it back to the GPU processor,
+[102:06.01] you apply another cosine, and you ship it back again.
+[102:09.01] So another way to see that is that you go from your DRAM,
+[102:12.01] which is your global memory in your GPU, and you ship it to compute,
+[102:16.01] you ship it back for every line.
+[102:18.01] This is a naive way of doing it.
+[102:20.01] This seems very wasteful.
+[102:22.01] So the idea, simple idea of operator fusion is just communicate,
+[102:27.01] do all the computation, ship it back once.
+[102:30.01] And this is exactly what a few kernels are.
+[102:33.01] So if you ever want to make your computer your computer...
