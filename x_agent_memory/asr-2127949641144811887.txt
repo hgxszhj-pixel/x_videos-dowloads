@@ -1,0 +1,615 @@
+[000:00.392] Hello everyone I'm Boris. I'm a member of technical staff here at anthropic and I created quad code and
+[000:00.1400] Here to talk to you a little bit about some practical tips and tricks for using quad code
+[000:00.1885] It's gonna be very practical. I'm not gonna go too much into the history or the theory or anything like this
+[000:00.2526] And yeah before we start actually can we get a quick show of hands? Who has used quad code before?
+[000:00.3192] Yeah, all right. That's what I like to see for everyone that didn't raise your hands
+[000:00.3596] I know you're not supposed to do this while people are talking but if you can open your laptop and
+[000:00.4112] Type this and this will help you install quad code. Just so you can follow along for the rest of the talk
+[000:00.5021] All you need is no JS. If you have it this should work
+[000:01.406] Yeah, if you well, you don't have to you don't have to follow along
+[000:01.673] But if you don't have it yet, yeah, this is your chance to install it so you can follow on
+[000:01.1098] So what is quad code?
+[000:01.1540] Quad code is a new kind of AI assistant and there's been different generations of AI
+[000:01.2156] Assistance for coding most of them have been about completing, you know, like a line at a time completing a few lines of code at a time
+[000:01.2848] Quad code is not for that. It's fully agentic. So it's meant for building features for writing entire functions entire files
+[000:01.3687] fixing entire bugs at the same time and
+[000:01.4084] What's kind of cool about quad code is it works with all of your tools and you don't have to change out your workflow
+[000:01.4636] You don't have to swap everything to start using it
+[000:01.4823] So whatever IDE use if use VS code or if you use X code or if use JetBrains IDs
+[000:01.5623] There's some people at Anthropic that you can't pry them from their cold dead hands
+[000:02.23] But they use quad code because quad code works with every single ID every terminal out there
+[000:02.540] It'll work locally over remote SSH over team ox whatever environment you're in you can run it
+[000:02.1240] it's general purpose and
+[000:02.1658] This is something where if you haven't used these kind of freeform coding assistance in the past
+[000:02.2202] It can be kind of hard to figure out how to get started because you open it up
+[000:02.2497] And you just see a prompt bar and you might wonder like what do I do with this?
+[000:02.2822] What do I type in it's a power tool so you can use it for a lot of things
+[000:02.3237] But also because it can do so much
+[000:02.3434] We don't try to guide you towards a particular workflow because really you should be able to use it however you want as an engineer
+[000:02.4046] As you open up quad code for the first time
+[000:02.4697] There's a few things that we recommend doing to get your environment set up and these are pretty straightforward
+[000:02.5237] So run terminal setup this will give you shift enter for new lines
+[000:02.5516] So you don't have to do like backslashes to enter new lines. This is you know, it makes it a little bit nicer to use
+[000:03.125] Do slash theme to set light mode or dark mode or Dalton eyes themes
+[000:03.690] You can do slash install github app. So today when we announced a github app where you can add mention
+[000:03.1434] Claude on any github issue or poor quest so to install it just run this command in in your terminal
+[000:03.2144] You can customize the set of allowed tools that you can use so you're not prompted for it every time
+[000:03.2572] This is pretty convenient for stuff that I'm prompted about a bunch
+[000:03.2840] I'll definitely customize it in this way so I don't have to accept it every time and
+[000:03.3265] Something that I actually do is for a lot of my prompts
+[000:03.3534] I won't hand type them into a quad code if you're on Mac OS
+[000:03.3878] you can go into your system settings under accessibility is dictation and you can enable it and
+[000:03.4394] So something I do is you just hit like that dictation key twice and you can just speak your prompt and
+[000:03.5013] It helps a lot to have specific prompts. So this is actually pretty awesome
+[000:03.5306] You can just talk to quad code and like you would another engineer and you don't have to type a lot of code
+[000:03.5850] So when you're starting out with quad code
+[000:04.471] It's so freeform and it can do everything. What do you start with the thing?
+[000:04.834] I recommend above everything else is starting with code base Q&A
+[000:04.1118] So just asking your question asking questions here code base
+[000:04.1462] This is something that we teach new hires at Anthropic
+[000:04.1777] So on the first day in technical onboarding you learn about quad code
+[000:04.2113] You download it you get it set up and then you immediately start asking questions about the code base
+[000:04.2562] And in the past when you're doing technical onboarding. It's something that taxes the team a lot
+[000:04.3042] Right you have to ask other engineers on the team questions
+[000:04.3398] You have to look around the code and this takes a while you have to figure out how to use the tools that this takes a long time
+[000:04.3994] With quad code you can just ask quad code and it'll explore the code base
+[000:04.4342] It'll answer these kind of questions and so at Anthropic onboarding used to take about two or three weeks for technical hires
+[000:04.4881] It's now about two or three days
+[000:04.5356] What's also kind of cool about q&a is we we don't do any sort of indexing
+[000:04.5725] So there's no remote database with your code. We don't upload it anywhere. Your code stays vocal
+[000:05.181] We do not train generative models on the code
+[000:05.476] So it's there you control it. There's no indices or anything like this and
+[000:05.957] What that means is also there's no setup. So you start cloud you download it you start it
+[000:05.1362] There's no indexing. You don't have to wait. You can just use it right away
+[000:05.1637] This is a technical talk
+[000:05.1979] So I'm gonna show some very specific prompts and very specific code samples that you can use and hopefully improve and up level your
+[000:05.2611] quad code experience
+[000:05.2791] So some kind of questions that you can ask is you know
+[000:05.3079] Like how is this particular piece of code used or how do I instantiate this thing and the cloud code?
+[000:05.3519] It won't just do like a text search and try to answer this
+[000:05.3743] It'll often go a level deeper and it'll try to find examples of how is this class instantiated?
+[000:05.4250] How is it used and it'll give you a much deeper answer?
+[000:05.4591] So something that you would get out of a wiki or documentation instead of just like command f
+[000:05.5210] Something that I do a lot also is ask it about get history
+[000:05.5530] So for example, you know, why does this function have 15 arguments and why are the arguments named this weird way?
+[000:06.137] And this is something I bet in all of our code bases
+[000:06.350] you have some function like this or some class like this and
+[000:06.742] Cloud code can look through get history and it'll look to figure out how did these arguments get introduced and who introduced them?
+[000:06.1318] And what was the situation? What are the issues that those commits linked to and it'll look through all this and summarize it?
+[000:06.1806] And you don't have to tell it that in all these in all this detail
+[000:06.2122] You just ask it. So just say look through get history and I don't know to do this
+[000:06.2533] The reason it knows that by the way is not because we prompted it to there's nothing in the system prompt about looking through get history
+[000:06.3157] It knows it because the model is awesome and if you tell it to use get it don't know how to use get
+[000:06.3650] So we're lucky to be building on such a good model. I often ask about github issues
+[000:06.4357] So, you know, it can use web fetch and they can fetch issues and woke up contacts on issues too
+[000:06.4866] And this is pretty awesome
+[000:06.5113] And this is something that I do every single Monday in our weekly stand-up is I ask what did I ship this week and quad code looks the log
+[000:06.5879] who knows my username, and it'll just give me
+[000:07.67] a nice readout of everything I shipped.
+[000:07.283] And I'll just copy and paste that into a Doxmer.
+[000:07.927] So yeah, that's tip number one.
+[000:07.1055] For people that have not used Cloud Code before,
+[000:07.1271] if you're just showing it to someone
+[000:07.1387] for the first time onboarding your team,
+[000:07.1595] the thing we definitely recommend
+[000:07.1723] is start with code-based Q&A.
+[000:07.1843] Don't start by using fancy tools.
+[000:07.1995] Don't start by editing code.
+[000:07.2155] Just start by asking questions about the code base,
+[000:07.2331] and that'll teach people how to prompt.
+[000:07.2537] And it'll start teaching them this boundary
+[000:07.2687] of what can Cloud Code do?
+[000:07.2871] What is it capable of?
+[000:07.2959] Versus what do you need to hold its hand with
+[000:07.3155] a little bit more?
+[000:07.3251] What can be one-shotted?
+[000:07.3355] What can be two-shotted, three-shotted?
+[000:07.3543] What do you need to use interactive mode for in a REPL?
+[000:07.4092] Once you're pretty comfortable with Q&A,
+[000:07.4220] you can dive into editing code.
+[000:07.4440] This is the next thing.
+[000:07.4624] And the cool thing about any sort of agentic,
+[000:07.5040] you know, like using an LM in an agentic way
+[000:07.5256] is you give it tools, and it's just like magical.
+[000:07.5440] It figures out how to use the tools.
+[000:07.5648] And with Cloud Code, we give it
+[000:07.5764] a pretty small set of tools.
+[000:07.5872] It's not a lot.
+[000:08.16] And so it has a tool to edit files.
+[000:08.216] It has a tool to run bash commands.
+[000:08.408] It has a tool to search files.
+[000:08.588] And it'll string these together
+[000:08.708] to explore the code, brainstorm,
+[000:08.992] and then finally make edits.
+[000:08.1238] And you don't have to prompt it specifically
+[000:08.1410] to use this tool and this tool and this tool.
+[000:08.1542] You just say, you know, do this thing,
+[000:08.1666] and it'll figure out how to do it.
+[000:08.1802] It'll string it together in the right way
+[000:08.1946] that makes sense for Cloud Code.
+[000:08.2557] There's a lot of ways to use this.
+[000:08.2673] Something I like to do sometimes
+[000:08.2821] is before having Cloud jump in to write code,
+[000:08.3201] I'll ask it to brainstorm a little bit or make a plan.
+[000:08.3561] This is something we highly recommend,
+[000:08.3709] and something I see sometimes is people,
+[000:08.3877] you know, they take Cloud Code and they ask it,
+[000:08.4161] hey, implement this enormous like 3000 wine feature.
+[000:08.4521] And sometimes it gets this right on the first shot.
+[000:08.4761] But sometimes what happens is the thing that it builds
+[000:08.4981] is not at all the thing that you wanted.
+[000:08.5197] And the easiest way to get the result you want
+[000:08.5457] is ask it to think first.
+[000:08.5621] So brainstorm ideas, make a plan, run it by me,
+[000:08.5881] ask for approval before you write code.
+[000:09.181] And you don't have to use plan mode.
+[000:09.321] You don't have to use any special tools to do this.
+[000:09.517] All you have to do is ask Cloud.
+[000:09.693] And it'll know to do this.
+[000:09.805] So just say, before you write code, make a plan.
+[000:09.1053] That's it.
+[000:09.1348] This is also, I want to think with this one,
+[000:09.1520] this commit push here.
+[000:09.1604] This is a really common incantation that I use.
+[000:09.1828] There's nothing special about it,
+[000:09.1936] but Cloud is kind of smart enough to interpret this.
+[000:09.2124] So it'll make a commit, it'll push it to the branch,
+[000:09.2308] make a branch, and then make a pull request
+[000:09.2456] for me on GitHub.
+[000:09.2568] You don't have to explain anything.
+[000:09.2684] It'll look through the code.
+[000:09.2780] It'll look through the history.
+[000:09.2916] It'll look through the Git log by itself
+[000:09.3056] to figure out the commit format and all the stuff.
+[000:09.3288] And it'll make the commit and push it the right way.
+[000:09.3681] Again, we're not system-promoting to do this.
+[000:09.3961] We just know how to do this.
+[000:09.4057] The model was good.
+[000:09.4459] As you get a little bit more advanced,
+[000:09.4619] you're going to want to start to plug in your team's tools.
+[000:09.4895] And this is where Cloud Code starts to really shine.
+[000:09.5163] And there's generally two kinds of tools.
+[000:09.5327] So one is batch tools.
+[000:09.5451] And an example of this, I just made up this like Barley CLI.
+[000:09.5755] This isn't a real thing.
+[000:09.5927] But you can say, use this CLI to do something.
+[000:10.143] And you can tell Cloud Code about this.
+[000:10.299] And you can tell it to use, for example,
+[000:10.515] like dash dash help to figure out how to use it.
+[000:10.751] And this is efficient.
+[000:10.919] If you find yourself using it a lot,
+[000:10.1067] you can also dump this into your Cloud MD,
+[000:10.1247] which we'll talk about in a bit,
+[000:10.1367] so Cloud can remember this across sessions.
+[000:10.1559] But this is a common pattern we follow at Anthropic.
+[000:10.1835] And we see external customers use too.
+[000:10.2140] And same thing with MCP.
+[000:10.2320] Cloud Code can use batch tools.
+[000:10.2468] It can use MCP tools.
+[000:10.2580] So just tell it about the tools.
+[000:10.2756] And you can add the MCP tool.
+[000:10.2940] And you can tell it how to use it.
+[000:10.3072] And it'll just start using it.
+[000:10.3349] And this is extremely powerful.
+[000:10.3477] Because when you start to use code on a new code base,
+[000:10.3837] you can just give it all of your tools.
+[000:10.4021] All the tools your team already uses for this code base.
+[000:10.4313] And Cloud Code can use it on your behalf.
+[000:10.5073] There's a few common workflows.
+[000:10.5347] And this is the one that I talked about already.
+[000:10.5523] So kind of do a little bit of exploration,
+[000:10.5719] do a little bit of planning,
+[000:10.5851] and ask me for confirmation before you start to write code.
+[000:11.271] These other two on the right are extremely powerful.
+[000:11.555] When Cloud has some way to check its work,
+[000:11.791] so for example, by writing unit tests
+[000:11.1003] or screen-shotting in puppeteer
+[000:11.1187] or screen-shotting the iOS simulator,
+[000:11.1439] then it can iterate.
+[000:11.1607] And this is incredible,
+[000:11.1691] because if you give it, for example, a mock
+[000:11.1887] and you say, build this web UI,
+[000:11.2031] it'll get it pretty good.
+[000:11.2211] But if you had to iterate two or three times,
+[000:11.2443] often it gets it almost perfect.
+[000:11.2647] So the trick is give it some sort of tool
+[000:11.2855] that it can use for feedback to check its work.
+[000:11.3131] And then based on that, it will iterate by itself
+[000:11.3339] and you're gonna get a much better result.
+[000:11.3557] So whatever your domain is,
+[000:11.3677] if it's unit test or integration test
+[000:11.3845] or screen-shots for apps or web or anything,
+[000:11.4117] just give it away to see its result.
+[000:11.4281] And it'll iterate and get better.
+[000:11.4895] So these are the next steps.
+[000:11.5007] Teach Cloud how to use your tools
+[000:11.5147] and figure out the right workflow.
+[000:11.5363] If you want Cloud to jump in a code,
+[000:11.5539] if you want it to brainstorm a little bit,
+[000:11.5679] make a plan, if you want it to iterate,
+[000:11.5847] kind of have some sense of that.
+[000:11.5987] So you know how to prompt Cloud to do what you want.
+[000:12.601] As you go deeper, beyond tools,
+[000:12.805] you wanna start to give Cloud more context.
+[000:12.1045] And the more context, the smarter the decisions will be
+[000:12.1293] because as an engineer working in a code base,
+[000:12.1465] you have a ton of context in your head
+[000:12.1589] about your systems and all the history and everything else.
+[000:12.2001] There's different ways to give this to Cloud.
+[000:12.2209] And as you give Cloud more context, it'll do better.
+[000:12.2558] There's different ways to do this.
+[000:12.2750] The simplest one is what we call CloudMD.
+[000:12.3034] And Cloud.MD is the special file name.
+[000:12.3361] The simplest place to put it is in the project root.
+[000:12.3633] So the same directory you start Clouding,
+[000:12.3888] put a CloudMD in there.
+[000:12.4012] And that'll get automatically read into context
+[000:12.4220] at the start of every session.
+[000:12.4356] And essentially the first user turn
+[000:12.4524] will include the CloudMD.
+[000:12.4837] You can also have a local CloudMD
+[000:12.5075] and this one you don't usually check into source control.
+[000:12.5391] So CloudMD, you should check into source control,
+[000:12.5651] share with your team so that you can write it once
+[000:12.5843] and share it with your team.
+[000:13.34] This one you don't check in, it's just for you.
+[000:13.390] The kinds of things you put in CloudMD,
+[000:13.546] it's like common bash commands, common MCP tools,
+[000:13.890] architectural decisions, important files,
+[000:13.1166] anything that you would kind of typically need to know
+[000:13.1386] in order to work in the school base.
+[000:13.1570] Try to keep it pretty short,
+[000:13.1702] because if it gets too long,
+[000:13.1814] it's just gonna use up a bunch of context.
+[000:13.2010] And it's usually not that useful.
+[000:13.2174] So just try to keep it as short as you can.
+[000:13.2374] And for example, in our code base,
+[000:13.2582] we have common bash commands, we have a style guide,
+[000:13.2922] we have a few core files, kind of things like that.
+[000:13.3226] All the other CloudMDs,
+[000:13.3334] you can put them in other nested child directories
+[000:13.3598] and Cloud will pull them in on-demand.
+[000:13.3910] So these are the CloudMDs
+[000:13.4026] that will get pulled in automatically.
+[000:13.4258] But then also you can put CloudMDs in nested directories
+[000:13.4582] and those will get automatically pulled
+[000:13.4822] when Cloud works in those directories.
+[000:13.5176] And of course, if you're a company,
+[000:13.5380] maybe you want a CloudMD that's shared
+[000:13.5512] across all the different code bases
+[000:13.5660] and you want to manage it on-
+[000:13.5759] half of your users, and you can put it in your enterprise root,
+[000:14.43] and that'll get pulled in automatically.
+[000:14.597] There's a ton of ways to pull in context.
+[000:14.753] I actually had a lot of trouble putting this fight together
+[000:14.1005] just to communicate the breadth of ways you can do this.
+[000:14.1297] But CloudMT is pulled in automatically.
+[000:14.1564] You can also use slash commands.
+[000:14.1693] So this is dot-clod-slash-commands,
+[000:14.1845] and this can be in your home directory,
+[000:14.2033] or it can be checked into your project,
+[000:14.2185] and this is for slash commands.
+[000:14.2409] And over here, we have a few examples
+[000:14.2799] of the slash commands that we have in CloudCode itself.
+[000:14.3201] And so, for example, if you're in the CloudCode repo
+[000:14.3425] and you see issues getting labeled,
+[000:14.3666] that's actually this workflow running here.
+[000:14.3822] It's labeled GitHub issues.
+[000:14.4054] And we have a GitHub action running,
+[000:14.4194] the same one we talked about this morning,
+[000:14.4488] where CloudCode will run this command,
+[000:14.4661] and it's just a slash command.
+[000:14.4781] It'll run and it'll label the issues,
+[000:14.4941] so humans don't have to.
+[000:14.5069] It just saves us a bunch of time.
+[000:14.5337] And of course, you can add mention files
+[000:14.5476] to pull them into context.
+[000:14.5669] And like I said before,
+[000:14.5841] you can use QuadMDs in an S2 directory,
+[000:15.33] get pulled in when Quad works in that directory.
+[000:15.712] So give Quad more context,
+[000:15.916] and it's definitely worth taking the time to tune context.
+[000:15.1187] You can run it through a prompt improver,
+[000:15.1344] consider who the context is for,
+[000:15.1600] if you want to pull it in every time,
+[000:15.1748] if you want to pull it in on-demand,
+[000:15.1896] if you want to share it with a team,
+[000:15.2020] if it's a personal preference,
+[000:15.2196] definitely take the time to tune it.
+[000:15.2320] This will improve performance dramatically, if you do it right.
+[000:15.3080] As you get more advanced,
+[000:15.3275] you're going to want to think about this a little bit more,
+[000:15.3468] hierarchy of different ways to pull in everything.
+[000:15.3684] So like, not just QuadMD, but also config and kind of everything
+[000:15.4260] about Quad you can pull in in this hierarchical way.
+[000:15.4527] So projects are specific to your Git repo,
+[000:15.4848] and this you can check in, or you can make it just for you.
+[000:15.5140] You can also have global configs
+[000:15.5268] that are across all your projects,
+[000:15.5444] or you can have enterprise policies.
+[000:15.5644] And this is essentially a global config
+[000:15.5788] that you roll out for all of your employees,
+[000:15.5944] everyone on your team automatically.
+[000:16.288] And this slide is like pretty information dense,
+[000:16.481] but the point is this applies to a lot of stuff.
+[000:16.725] So you can do this for slash commands,
+[000:16.885] you can do it for permissions.
+[000:16.1000] So for example, if you have a bash command
+[000:16.1212] that you would run for all your employees,
+[000:16.1461] like all your employees use this like test command,
+[000:16.1625] for example, you can actually just check it
+[000:16.1841] into this enterprise policies file,
+[000:16.2137] and then any employee when they run this command,
+[000:16.2349] it will be auto approved, which is pretty convenient.
+[000:16.2617] And you can also use this to block commands.
+[000:16.2781] So for example, let's say there's a URL
+[000:16.2937] that should never be fetched,
+[000:16.3117] just add it to this config,
+[000:16.3249] and that'll make it so an employee cannot override it.
+[000:16.3581] And that URL can never be fetched.
+[000:16.3841] So pretty convenient both to unblock people
+[000:16.4005] and also just to keep your code base safe.
+[000:16.4346] And then same thing for MCP servers.
+[000:16.4525] Have an MCP JSON file, check it into the code base,
+[000:16.4753] that way anytime someone runs quad coding your code base,
+[000:16.5074] they'll be prompted to install the MCP servers
+[000:16.5294] and share it with the team.
+[000:16.5850] If you're not sure which of these to use,
+[000:16.5991] this is like kind of an insane matrix
+[000:17.178] because we support a lot of stuff
+[000:17.307] and engineer workflows are very flexible
+[000:17.495] and every company is different,
+[000:17.599] so we kind of want to support everything,
+[000:17.747] so if you're not sure how to get started,
+[000:17.923] I would recommend start with shared project context.
+[000:17.1276] You write this once and then you share it
+[000:17.1404] with everyone on the team
+[000:17.1500] and you get this kind of network effect
+[000:17.1637] where someone does a little bit of work
+[000:17.1817] and everyone on the team benefits.
+[000:17.2337] There's a lot of tools built into quad to manage this.
+[000:17.2637] So as an example, if you run slash memory,
+[000:17.2865] you can see all the different memory files
+[000:17.3049] that are getting pulled in.
+[000:17.3173] So maybe I have an enterprise policy,
+[000:17.3345] I have my user memory, I have project quad MD
+[000:17.3649] and then maybe there's a nested quad MD
+[000:17.3861] that's only pulled in for certain directories.
+[000:17.4250] And then similarly, when you do slash memory,
+[000:17.4450] you can edit particular memory files.
+[000:17.4630] When you type pound sign to remember something,
+[000:17.4806] you can pick which memory you want it to go to.
+[000:17.5473] So yeah, that's the next step.
+[000:17.5584] Take the time to configure quad MD, MCP servers,
+[000:18.25] all the stuff that your team uses
+[000:18.156] so that you can use it once,
+[000:18.284] configure it once and then share it with everyone.
+[000:18.787] An example of this is in our apps repo for Anthropic,
+[000:18.1175] this is like the repo that we have
+[000:18.1347] all of our web and apps code in.
+[000:18.1626] There's a puppeteer MCP server
+[000:18.1775] and we share this with the team.
+[000:18.1939] And there's an MCP JSON checked in
+[000:18.2123] so any engineer working in that repo
+[000:18.2311] can use puppeteer in order to pilot end-to-end tests
+[000:18.2554] and to screenshot automatically and iterate
+[000:18.2747] so that every engineer doesn't have to install it themselves.
+[000:18.3464] This is a talk about pro tips.
+[000:18.3568] I just want to take a quick interview
+[000:18.3707] to talk about some common key bindings
+[000:18.3900] that people may not know.
+[000:18.3996] It's very hard to build for terminal,
+[000:18.4200] it's also very fun.
+[000:18.4316] It feels like rediscovering this new design language
+[000:18.4640] but something about terminals, it's extremely minimal.
+[000:18.4951] And so sometimes it's hard to discover these key bindings
+[000:18.5240] and here's just a quick reference sheet.
+[000:18.5436] So anytime you can hit shift tab to accept edits
+[000:18.5859] and this switches you into auto accept edits mode.
+[000:19.20] So bash commands still need approval
+[000:19.207] but edits are auto accepted
+[000:19.364] and you can always ask Quad to undo them later.
+[000:19.686] For example, I'll do this if I know Quad's on the ray track
+[000:19.909] or if it's writing unit tests and iterating on tests,
+[000:19.1150] I'll usually just switch into auto accept mode
+[000:19.1353] so I don't have to okay every single edit.
+[000:19.1718] Anytime you want Quad to remember something,
+[000:19.1898] so for example, if it's not using a tool correctly
+[000:19.2182] and you want it to use it correctly from then on,
+[000:19.2357] just type the pound sign and then tell it what to remember
+[000:19.2614] and it'll remember it,
+[000:19.2698] it'll incorporate it into Quad MD automatically.
+[000:19.3070] If you ever want to drop down to bash mode,
+[000:19.3242] so just run a bash command,
+[000:19.3361] you can hit the exclamation mark
+[000:19.3509] and type in your command that'll run locally
+[000:19.3686] but that also goes into the context window.
+[000:19.3934] So Quad will see it on the next turn.
+[000:19.4225] And this is pretty good for long running commands
+[000:19.4398] if you know exactly what you want to do
+[000:19.4542] or any command that you want to get into context.
+[000:19.4770] And Quad will see the command and the output.
+[000:19.5167] You can add mention files and folders.
+[000:19.5386] Anytime you can hit escape to stop what Quad is doing,
+[000:19.5707] no matter what Quad is doing,
+[000:19.5807] you can always safely hit escape.
+[000:19.5954] It's not gonna corrupt the session,
+[000:20.75] it's not gonna mess anything up.
+[000:20.247] So maybe Quad is doing a file edit,
+[000:20.402] I'll hit escape, I'll tell it what to do differently
+[000:20.639] or maybe it suggested a 20 line edit
+[000:20.854] and I'm like actually 19 of these lines were perfect
+[000:20.1054] but one line you should change.
+[000:20.1230] I'll hit escape, I'll tell it that
+[000:20.1367] and then I'll tell it to redo that.
+[000:20.1757] You can hit escape twice to jump back in history
+[000:20.2018] and then after you're done with the session
+[000:20.2225] you can start Quad with a resume
+[000:20.2353] to resume that session if you want or dash dash continue.
+[000:20.2859] And then anytime if you want to see more output,
+[000:20.3051] hit control R and that'll show you the entire output,
+[000:20.3332] the same thing that Quad sees in its context window.
+[000:20.4197] The next thing I want to talk about is the Quad code SDK.
+[000:20.4452] So we talked about this at the top right after this.
+[000:20.4749] Sid is doing a session I think just across the hallway
+[000:20.5009] and he's gonna go super deep on the SDK.
+[000:20.5252] If you hadn't played around with this,
+[000:20.5400] if you used the dash P flag and
+[000:20.5638] this is what the SDK is.
+[000:20.5870] And we've been learning a bunch of features
+[000:21.06] over the last few weeks to make it even better.
+[000:21.393] So yeah, you can build on top of this.
+[000:21.553] You can do cool stuff.
+[000:21.637] This is exactly the thing that Cloud Code uses.
+[000:21.853] It's exactly the same SDK.
+[000:21.1131] And so for example, something you can do is cloud-p,
+[000:21.1385] so this is the CLI SDK.
+[000:21.1609] You can pass a prompt.
+[000:21.1855] You can pass some allowed tools,
+[000:21.1979] which could include specific bash commands.
+[000:21.2263] And you can tell it which format you want.
+[000:21.2427] So you might want JSON or you might want streaming JSON
+[000:21.2757] if you want to process this somehow.
+[000:21.2961] So this is awesome for building on.
+[000:21.3137] We use this in CI all the time.
+[000:21.3349] We use this for incident response.
+[000:21.3501] We use this in all sorts of pipelines.
+[000:21.3701] So really convenient.
+[000:21.3801] Just think of it as like a Unix utility.
+[000:21.3953] You give it a prompt, it gives you JSON.
+[000:21.4139] You can use this in any way.
+[000:21.4255] You can pipe into it.
+[000:21.4339] You can pipe out of it.
+[000:21.4862] The piping is also pretty cool.
+[000:21.5006] So you can use like, for example, get status
+[000:21.5250] and pipe this in and use jq to select the result.
+[000:21.5690] The combinations are endless.
+[000:21.5854] And it's sort of this new idea.
+[000:21.5974] It's like a super intelligent Unix utility.
+[000:22.226] And I think we barely scratched the surface
+[000:22.390] of how to use this.
+[000:22.482] We're just figuring this out.
+[000:22.731] You can read from like a GCP bucket.
+[000:22.907] Read like a giant log and pipe it in
+[000:22.1151] and tell Claude to figure out what's interesting
+[000:22.1319] about this log.
+[000:22.1483] You can fetch data from like this entry CLI.
+[000:22.1835] You can also pipe it in and have Claude do something with it.
+[000:22.2674] The final thing, and this is probably like
+[000:22.2850] the most advanced use cases we see.
+[000:22.2994] I'm sort of a Claude normie.
+[000:22.3134] So I'll have usually like one Claude running at a time.
+[000:22.3422] And maybe I'll have like a few terminal tabs
+[000:22.3602] for a few different repos running at a time.
+[000:22.3814] When I look at power users in and out of Anthropic,
+[000:22.4162] almost always they're gonna have like SSH sessions.
+[000:22.4406] They'll have like Tmux tunnels into their Claude sessions.
+[000:22.4774] They're gonna have a bunch of checkouts of the same repo
+[000:22.5014] so that they can run a bunch of quads in parallel
+[000:22.5198] in that repo.
+[000:22.5298] Or they're using get work trees
+[000:22.5430] to have some kind of isolation as they do this.
+[000:22.5690] And we're actively working on making this easier to use.
+[000:22.5914] But for now like, these are some ideas
+[000:23.282] for how to do more work in parallel with Claude.
+[000:23.526] You can run as many sessions as you want.
+[000:23.846] And there's a lot that you can get done in parallel.
+[000:23.1322] So yeah, that's it.
+[000:23.1462] I wanted to also leave some time for Q&A.
+[000:23.1730] So I think this is the last slide that I have.
+[000:23.1998] And yeah, if folks have questions,
+[000:23.2158] there's Mike's on both sides.
+[000:23.2398] And yeah, would love to answer any questions.
+[000:23.4244] I did.
+[000:23.4912] Hey, Boris.
+[000:23.5028] Thanks for building a Claude code.
+[000:23.5188] And I was wondering what was the hardest implementation,
+[000:23.5468] like part of the implementation for you of building it?
+[000:23.5988] I think there's a lot of tricky parts.
+[000:24.364] I think one part that is especially tricky
+[000:24.648] is the things that we do to make bash commands safe.
+[000:24.1013] Bash is inherently pretty dangerous
+[000:24.1173] and it can change system state in unexpected ways.
+[000:24.1469] But at the same time,
+[000:24.1573] if you have to manually approve every single bash command,
+[000:24.2046] it's super annoying as an engineer.
+[000:24.2210] And you can't really be productive
+[000:24.2322] because you're just constantly approving every command.
+[000:24.2578] And just kind of navigating how to do this safely
+[000:24.2806] in a way that scales across the different kinds
+[000:24.3002] of code bases people have,
+[000:24.3146] because not everyone runs their code in a Docker container
+[000:24.3482] was pretty tricky.
+[000:24.3642] And essentially the thing we landed on
+[000:24.3770] is there's some commands that are read only.
+[000:24.3946] There's some static analysis that we do
+[000:24.4118] in order to figure out which commands can be combined
+[000:24.4346] in safe ways.
+[000:24.4474] And then we have this pretty complex
+[000:24.4650] tiered permission system
+[000:24.4814] so that you can allow list and block list commands
+[000:24.4978] at different levels.
+[000:24.5377] Hi, Boris.
+[000:24.5489] You mentioned giving an image to Claude code
+[000:24.5769] which made me wonder if there's some sort
+[000:24.5937] of multimodal functionality that I'm not aware of.
+[000:25.213] Is that, are you just pointing it at an image
+[000:25.413] on the file system or something?
+[000:25.585] Yeah, so Claude code is fully multimodal.
+[000:25.813] It has been from the start, it's in a terminal
+[000:25.1001] so it's a little hard to discover.
+[000:25.1285] But yeah, you can take an image
+[000:25.1393] and just drag and drop it in, that'll work.
+[000:25.1629] You can give it a file path that'll work.
+[000:25.1873] You can copy and paste the image in and that works too.
+[000:25.2370] So I'll use this pretty often for
+[000:25.2518] if I have like a mock of something,
+[000:25.2638] I'll just drag and drop in the mock,
+[000:25.2810] I'll tell it to implement it.
+[000:25.2938] I'll give it up up a tier server
+[000:25.3050] so it can iterate against it.
+[000:25.3206] And yeah, it's just fully automated.
+[000:25.3739] Hey, why did you build a CLI tool instead of an IDE?
+[000:25.4317] Yeah, it's a good question.
+[000:25.4429] I think there's probably two reasons.
+[000:25.4545] One is we started this ad anthropic
+[000:25.4901] and ad anthropic people use a broad range of IDs
+[000:25.5161] and some people use VS code, other people use Zed
+[000:25.5517] or Xcode or VIM or Emacs.
+[000:25.5821] And it was just hard to build something
+[000:25.5973] that works for everyone.
+[000:26.77] And so terminal is just the common denominator.
+[000:26.382] The second thing is ad anthropic,
+[000:26.582] we see up close how fast the model is getting better.
+[000:26.1106] And so I think there's a good chance
+[000:26.1206] that by the end of the year,
+[000:26.1310] people aren't using IDs anymore.
+[000:26.1597] And so we wanna get ready for this future
+[000:26.1769] and we wanna avoid over-investing in UI
+[000:26.1981] and other layers on top,
+[000:26.2121] given that the way the models are progressing,
+[000:26.2433] it just, it may not be useful work pretty soon.
+[000:26.3118] Yeah, how much have you,
+[000:26.3334] I don't know if this is, is this on?
+[000:26.3565] How much have you used QuadCode
+[000:26.3713] for machine learning modeling
+[000:26.3897] and almost that auto ML experience?
+[000:26.4073] I was curious what the experience
+[000:26.4281] has been so far with that.
+[000:26.4437] Yeah, I think the question was,
+[000:26.4605] how much are we using QuadCode
+[000:26.4773] for machine learning and modeling?
+[000:26.5021] We actually use it for this a bunch.
+[000:26.5181] So both engineers and researchers at Anthropic
+[000:26.5457] use QuadCode every day.
+[000:26.5673] I think about 80% of people at Anthropic
+[000:26.5961] that are technical use QuadCode every day.
+[000:27.185] And hopefully you can see that in the product
+[000:27.341] and kind of the amount of love and dog fooding
+[000:27.509] we've put into it.
+[000:27.677] But this includes researchers who use tools
+[000:27.861] like the notebook tool to edit and run notebooks.
+[000:27.1221] Okay, very cool.
+[000:27.1305] Thank you.
+[000:27.1605] All right, I think that's it.
+[000:27.1749] Thanks.
