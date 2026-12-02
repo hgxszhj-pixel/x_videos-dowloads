@@ -23,10 +23,15 @@ scripts/local_skill_sync.config.json
 
 # Claude
 .claude/*
+# 项目共享层要入库(团队共用):settings.json 放项目级权限/门禁;
+# settings.local.json 与其它 .claude/* 仍按个人层忽略
+!.claude/settings.json
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/download-agent-loop/
 !.claude/skills/download-agent-loop/SKILL.md
+# 个人层:只对本机生效的项目约定(不入库),内容写 CLAUDE.local.md
+CLAUDE.local.md
 .omc/
 .omo/
 .planning/

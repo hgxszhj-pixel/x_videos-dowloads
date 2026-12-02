@@ -1,0 +1,1621 @@
+[000:00.00] When I coined the term agentic to describe what I saw as an important and rapidly growing trend
+[000:00.552] in how people were building on-base applications, what I did not realize was that a bunch of marketers
+[000:00.1072] would get hold of this term and use it as a sticker and put this on almost everything in site,
+[000:00.1616] and that has caused hype on agentic AI to skyrocket. The good news though is that ignoring
+[000:00.2296] the hype, the number of truly valuable and useful applications built using agentic AI has also
+[000:00.2888] grown very rapidly, even if not quite as rapidly as the hype. And in this course, what I'd like to do
+[000:00.3504] is show you best practices for building agentic AI applications and just open up a lot of new
+[000:00.4112] opportunities to you in terms of what you can now build. Today, agentic workflows are being used
+[000:00.4616] to build applications like customer support agents or to do deep research to help write deeply
+[000:00.5240] insightful research reports or to process tricky legal documents or to look at patient
+[000:00.5848] input and render or to suggest possible medical diagnoses. On many of my teams, a lot of the projects
+[000:01.536] we built just would be impossible with our agentic workflows, and so knowing how to build
+[000:01.1048] applications with them is one of the most important and valuable skills in AI today.
+[000:01.1536] It turns out that one of the biggest differences I've seen between people that really know how
+[000:01.2031] to build agentic workflows compared to people that are less effective at it is the ability
+[000:01.2512] to drive a disciplined development process, specifically one focused on evals and error
+[000:01.3031] analysis. And in this course, I'll tell you what that means and show you what allows you to be
+[000:01.3520] really good at building these agentic workflows. Building to do this is one of the most important
+[000:01.4106] skills in AI today and will open up a lot more opportunities, be it job opportunities or
+[000:01.4627] opportunities to just build amazing software yourself. With that, let's go on to the next
+[000:01.5163] video to dive more into one of our agentic workflows. So what is agentic AI and why are
+[000:01.5834] agentic AI workflows so powerful? Let's take a look. The way that many of us use large language
+[000:02.387] models or elements today is by prompting it to say write an essay for us on a certain topic X,
+[000:02.1011] and I think of that as akin to going to a human or in this case going to an AI
+[000:02.1522] and asking it to please type out an essay for me by writing from the first word to the last
+[000:02.2050] word on one go and without ever using backspace. And it turns out that we as people, we don't do
+[000:02.2603] our best writing like that by being forced to write in this completely linear order and nor do AI
+[000:02.3187] models. But despite the difficulty of being constrained to writing this way,
+[000:02.3611] our alarms do surprisingly well. In contrast with an agentic workflow, this is what the process
+[000:02.4122] might look like. You may ask it to first write an essay online on a certain topic,
+[000:02.4578] then ask if it needs to do any work research, and after doing some work research and maybe
+[000:02.5019] downloading some web pages then direct the first draft and enter read the first draft and see what
+[000:02.5450] parts need provision or more research and then revise the draft and so on. And this type of
+[000:02.5922] workflow is more akin to doing some thinking and some research and then doing some revision
+[000:03.443] and then doing some more thinking and so on. And with this iterative process, it turns out
+[000:03.1011] that an agentic workflow can take longer, but it delivers a much better work product.
+[000:03.1578] So an agentic AI workflow is a process where an LN-based app executes multiple steps to complete
+[000:03.2250] a task. In this example, you might use an LN to write the first essay online and then you might use
+[000:03.2906] an LN to decide what search terms to type into a web search engine or really what search terms
+[000:03.3522] to call a web search API with in order to get back relevant web pages. Based on that,
+[000:03.4227] you can feed the downloaded web pages into an LN to have it write the first draft
+[000:03.4738] and then maybe use another LN to reflect and decide what needs more revision and then
+[000:03.5355] depending on how you design this workflow, perhaps you may even add a human in the loop step where
+[000:03.5938] the LN has the option to request human review maybe of some key facts and based on that,
+[000:04.562] it may then revise the draft and this process results in a much better work output.
+[000:04.1171] One of the key skills you learn in this course is how to take a complex task like writing an essay
+[000:04.1858] and breaking it down into smaller steps for agentic workflows to execute one step at a time
+[000:04.2579] to then get the work output that you want and knowing how to decompose the tasks into steps
+[000:04.3123] and how to build the components to execute the individual steps well turns out to be a tricky
+[000:04.3611] but important skill that will determine your ability to build agentic workflows for a huge
+[000:04.4235] range of exciting applications. In this course, a run example that we'll use and something that you
+[000:04.4770] build alongside me is a research agent. So here's an example of what it will look like.
+[000:04.5370] You can enter a research topic like how do I build a new rocket company to compete with
+[000:05.213] SpaceX. I don't personally want to compete with SpaceX but if you want to, you can try asking a
+[000:05.733] research agent to help you background research. So this agent starts with planning out what
+[000:05.1350] research to use including calling a web search engine to download some web pages and then to
+[000:05.1918] synthesize and rank findings, draw for outline, have an editor agent review for coherence and
+[000:05.2477] then finally generate a comprehensive markdown report which it has done here, building a new
+[000:05.2950] rocket company with SpaceX with an intro background findings and so on. I think the points are
+[000:05.3637] appropriately that this is going to be a tough startup to build so I'm not personally planning
+[000:05.4245] to do this but if you want to tackle something like this, maybe a research agent like this
+[000:05.4806] could help you have some initial research and by finding and downloading multiple sources and
+[000:05.5533] deeply thinking about it, this actually ends up with a much more thoughtful report than
+[000:06.125] just prompting an LLM to write an essay for you with. One of the reasons I'm excited about this
+[000:06.654] is because in my work I've ended up building quite a few specialized research agents be it in
+[000:06.1230] legal documents for complex legal compliance or for some healthcare sectors or some
+[000:06.1725] business product research areas and so I hope that working through this example
+[000:06.2222] you not only learn how to build agentic workflows for many other applications but that some of the
+[000:06.2750] ideas in building research agents will be directly useful to you if you ever need to build a custom
+[000:06.3333] research agent yourself. Now one of the often discussed areas of AI agents is how autonomous
+[000:06.4245] are they? What you just saw here was a relatively complex highly autonomous agentic AI workflow
+[000:06.4822] but there are also other simple workflows that are incredibly valuable. Let's go on to the next
+[000:06.5430] video to talk about the degree to which agentic workflows can be autonomous and this will give
+[000:06.5950] you a framework to think about how you might go about building different applications and how
+[000:07.454] easy or difficult they might be. See you in the next video. Agents can be autonomous to
+[000:07.1100] different degrees. A few years ago I noticed within the AI community that there was a
+[000:07.1605] growing controversial debate about what is an agent and some people are writing a paper saying
+[000:07.2117] about an agent and others say no that's not really a true agent and I felt this debate was
+[000:07.2629] unnecessary which is why I started using the term agentic because I thought if we use it as an
+[000:07.3261] adjective rather than the binaries either an agent or not then we can have just acknowledged
+[000:07.3773] that systems can be agentic to different degrees and this is called all agentic and move on
+[000:07.4308] with the real work of building these systems rather than debating you know is this sufficiently
+[000:07.4773] autonomous to be an agent or not. I remember when I prepared the talk on agentic reasoning
+[000:07.5381] one of my team members actually came to me and said hey Andrew we don't need yet another word
+[000:07.5797] you know we have agent why you may care of another word agentic but I decided to
+[000:08.237] use it anyway and then later on wrote an article in DeBrandi's newsletter The Batch and then
+[000:08.844] also posted on social media saying that instead of arguing over which word include or exclude as
+[000:08.1437] being a true agent let's acknowledge that different degrees to which systems can be agentic
+[000:08.1964] and I think this helped move past the debate on what is a true agent and let us just focus on
+[000:08.2588] actually building them. Some agents can be less autonomous so take the example of writing an essay
+[000:08.3269] about black holes you can have a relatively simple agents to come up with a few web search
+[000:08.3925] terms or web search queries then you can hard code in that you call a web search engine
+[000:08.4500] fetch some web pages and then use that to write an essay and this would be an example of a less
+[000:08.4964] autonomous agent with a fully deterministic sequence of steps and this will work okay.
+[000:08.5580] In terms of notational convention throughout this course I'll use the red color as you see
+[000:09.61] here on the left to denote the user input such as a user query in this case or in later examples
+[000:09.645] maybe the input document into an agentic workflow the gray boxes denote calls to an LM and the
+[000:09.1333] green boxes like the web search and the web fetch boxes that you see here indicate steps where
+[000:09.1988] other software is being used to carry out an action such as a web search API call or excluding
+[000:09.2509] code to fetch the contents of a website then an agent can be more autonomous where given a request
+[000:09.3157] to write an essay about black holes perhaps you let the LM decide does it want to do a web search
+[000:09.3669] or does it want to search recent news sources or does it want to search for recent research papers
+[000:09.4228] on the website archive based on that maybe in this example the LM not the human engineer but
+[000:09.4764] the LM chooses in this case to call a web search engine and then after that you may
+[000:09.5252] let the LM decide how many web pages does it want to fetch or if it fetch the PDF does it need to
+[000:09.5909] call a function or also call the tool to convert the PDF to text and in this case maybe it fetches
+[000:10.492] its top few web pages then it can write an essay decide what are to reflect and improve and maybe
+[000:10.1092] even go back to fetch more web pages and then finally produce an output and so even for this
+[000:10.1676] example of a research agent we can see that some agents can be less autonomous with a linear sequence
+[000:10.2469] of steps to be executed determined by a programmer and some could be more autonomous where you trust
+[000:10.2957] the LM to make more decisions and the exact sequence of steps that happens maybe even
+[000:10.3428] determined by the arm rather than in advance by the programmer so for less autonomous systems
+[000:10.4004] you will usually have all the steps predetermined in advance and any functions it calls like
+[000:10.4516] web search and we'll call that tool use as you learn in the third module in this course might be
+[000:10.5004] hard-coded by the human engineer by you or me and most of the autonomy is in what text the LM
+[000:10.5557] generates at the end of the spectrum would be highly autonomous agents where the agent makes
+[000:11.37] many decisions autonomously including for example deciding what is the sequence of steps it
+[000:11.525] will carry out in order to write the essay and there's some highly autonomous agents
+[000:11.1021] that can even write new functions or sometimes say create new tools that it can then execute
+[000:11.1588] and somewhere in between are semi-autonomizations where it can make some decisions choose tools
+[000:11.2092] but the tools are usually more predefined as you look at different examples in this course you
+[000:11.2597] learn how to build applications anywhere on this spectrum of less to more highly autonomous and
+[000:11.3133] you find that there are tons of applications in the less autonomous end of the spectrum
+[000:11.3509] they're very valuable being built for tons of businesses today and at the same time
+[000:11.3925] there are also applications being worked on at the more highly autonomous end of the spectrum
+[000:11.4404] but those are usually less easily controllable a little bit more unpredictable and also a lot of
+[000:11.5076] active research as well to figure out how to build these more highly autonomous agents
+[000:11.5605] and with that let's go on to the next video to dive deeper into this and to hear about some
+[000:12.270] of the benefits of using agents and why they allow us to do things that just were not possible
+[000:12.765] with early generations of based applications I think the one biggest benefit of agent work flows
+[000:12.1485] is that allows you to do many tasks effectively that just previously were not possible but there
+[000:12.2069] are other benefits as well including parallelism that lets you do certain things quite fast as
+[000:12.2580] well as modularity that lets you combine the best of three components from many different places
+[000:12.3069] to build an effective workflow let's take a look my team collected some data on a coding benchmark
+[000:12.3773] that tests the ability of different om's to write code to carry out certain tasks
+[000:12.4300] the benchmark news in this case is called human eval and it turns out that gpd 3.5
+[000:12.4837] this is a model that the first hopefully available version of chai gpd was based on
+[000:12.5245] if asked to write the code directly to just type out the computer program gets 40 right on this
+[000:12.5845] benchmark this is a passive key metric gpd 4 is a much better model its performance leaps to
+[000:13.428] 67% with this also non-agentic workflow but it turns out that as large as the improvements
+[000:13.1100] was from gpd 3.5 to gpd 4
+[000:13.1394] That improvement is dopped by what you can achieve by wrapping GPT-3.5 within an
+[000:13.1974] agentic workflow.
+[000:13.2086] Using different agentic techniques, which you learned about later in this course,
+[000:13.2434] you can prompt GPT-3.5 to write code and then maybe reflect on the code and
+[000:13.2950] figure out if it can improve it.
+[000:13.3098] And using techniques like that, you can actually get GPT-3.5 to get much higher
+[000:13.3526] levels of performance.
+[000:13.3674] And similarly, GPT-4 used in the context of an agentic workflow also
+[000:13.4182] does much better.
+[000:13.4302] So even with today's best LMS, an agentic workflow lets you get much
+[000:13.4782] better performance.
+[000:13.4914] And in fact, what we saw in this example was the improvement from one generation
+[000:13.5370] of model to another, which is huge, is still not as big a difference as
+[000:13.5814] implementing an agentic workflow on the previous generation of model.
+[000:14.194] And another benefit of using agentic workflows is that they can
+[000:14.614] paralyze some tasks and does do certain things much faster than a human.
+[000:14.1114] For example, if you ask an agentic workflow to write an essay about black
+[000:14.1550] holes, you might be able to have three OMS run in parallel to generate
+[000:14.1958] ideas for web search terms to type into search engine.
+[000:14.2362] Based on the first web search, it may identify, say, three top results to fetch.
+[000:14.2946] And based on the second, web search should be identify a second set of
+[000:14.3326] web pages to fetch and so on.
+[000:14.3522] And it turns out that whereas a human doing this research would have to
+[000:14.3938] read these nine web pages sequentially or one at a time, when you're using
+[000:14.4386] an agentic workflow, you can actually paralyze all nine web page downloads.
+[000:14.4902] And then finally feed all these things into an LMS to write an essay.
+[000:14.5242] So even though agentic workflows do take longer than purely non-agentic
+[000:14.5726] workflows or by direct generation, by just prompting a single time,
+[000:15.70] if you were to compare this stuff with the agentic workflow to how
+[000:15.406] a human would have to go about the task, the ability to paralyze
+[000:15.766] downloading lots of web pages can actually let it do certain tasks
+[000:15.1134] much faster than the non-parallel sequential way that a single human might
+[000:15.1606] process this data to build on this example.
+[000:15.1906] It turns out one of the things I often do when building agentic
+[000:15.2238] workflows is look at the individual components like the LMS and add
+[000:15.2718] or swap out components.
+[000:15.2878] So for example, maybe I look at the web search engine I use up here
+[000:15.3266] and I might decide that I want to swap in a new web search engine.
+[000:15.3622] When building agentic workflows, there are actually multiple
+[000:15.3826] web search engines, including Google, which can access our server
+[000:15.4230] as well as others like Bing, DuckDuckGo, Tivoli, U.com.
+[000:15.4662] There are actually quite a lot of options for web search engines
+[000:15.4938] designed for LMS to use.
+[000:15.5130] Or maybe instead of just doing three web searches, maybe on this
+[000:15.5438] step you can swap in a new news search engine so we can find
+[000:15.5886] out what's the latest news on recent breakthroughs on black hole signs.
+[000:16.398] And lastly, instead of using the same LON for all of the
+[000:16.810] different steps, I will often try out different large language
+[000:16.1186] models and maybe try out different LON providers to see which
+[000:16.1590] one gives the best result for different steps of this system.
+[000:16.2014] So to summarize, the main reason I use agentic workflows
+[000:16.2382] is to just give much better performance on many different
+[000:16.2670] applications.
+[000:16.2774] But in addition, it can also paralyze some tasks that humans
+[000:16.3242] who otherwise have to do sequentially.
+[000:16.3454] And the modular design of many agentic workflows also lets us
+[000:16.3942] add or update tools and sometimes swap out models.
+[000:16.4310] We've talked a lot about the key components of building
+[000:16.4574] agentic workflows.
+[000:16.4722] Let's now take a look at a range of agentic AI applications
+[000:16.5114] to give a sense of the sorts of things people are already
+[000:16.5402] building and the sorts of things you build to build yourself.
+[000:16.5734] Let's go on to the next video.
+[000:17.01] People and businesses do a lot of stuff.
+[000:17.436] How do you take this useful stuff that we do and break it down
+[000:17.788] into discrete steps for the agentic workflow to follow?
+[000:17.1188] Let's take a look.
+[000:17.1284] Take the example of building a research agent.
+[000:17.1588] If you want an AI system to write an essay on the topic
+[000:17.1920] X, one thing you could do is prompt an end to have it
+[000:17.2212] generate an output directly.
+[000:17.2420] But if you were to do this for topics that you want
+[000:17.2760] deeply researched, you may find that the output covers
+[000:17.3084] only the surface level points or maybe covers only the
+[000:17.3364] obvious facts, but doesn't go as deep into the subject
+[000:17.3736] as you want it to.
+[000:17.3868] In this case, you might then reflect on how you as a
+[000:17.4200] human would write an essay on a certain topic.
+[000:17.4508] Would you just sit down and start writing or would you
+[000:17.4732] take multiple steps such as first write an essay
+[000:17.5016] outline and then search the web and then based on the
+[000:17.5272] input from the web search, write the essay.
+[000:17.5520] And as I take a task and decompose it into steps, one
+[000:17.5900] question I'm always asking myself is, if I look at these
+[000:18.164] steps one, two and three, can each of them be done
+[000:18.496] either by an LLM or by a short piece of code or by a
+[000:18.944] function called by a tool.
+[000:18.1132] And so in this case, I think that LLM can maybe
+[000:18.1412] write a decent outline on many topics that I
+[000:18.1708] would want it to help me think through.
+[000:18.1956] So say, probably okay on the first step.
+[000:18.2204] And then I know how to use an LLM to generate search
+[000:18.2568] terms to search the web.
+[000:18.2724] So I would say the second step is also doable.
+[000:18.2952] And then based on web search, I think an LLM could
+[000:18.3240] input the web search results and write an essay.
+[000:18.3448] And so this would be a reasonable first attempt at
+[000:18.3704] an agentic workflow for writing an essay that goes
+[000:18.4028] deeper than just direct generation.
+[000:18.4280] But if I were to then implement this agentic
+[000:18.4520] workflow and look at the results, maybe you find
+[000:18.4796] that the results still aren't good enough.
+[000:18.4960] It's still not yet as deeply thoughtful.
+[000:18.5184] Maybe the essays feel a little bit disjointed.
+[000:18.5444] This essentially happened to me once built a research
+[000:18.5652] agent using this workflow.
+[000:18.5824] But when I read the output, it felt a bit disjointed.
+[000:19.72] You know, the start of the article didn't feel completely
+[000:19.316] consistent with the middle, didn't feel completely
+[000:19.516] consistent with the end.
+[000:19.688] In this case, what you might do is then reflect on how
+[000:19.988] you would change the workflow if you as a human found
+[000:19.1256] that the essays were a bit disjointed.
+[000:19.1476] One thing you could do is take the third step and
+[000:19.1804] further decompose, write the essay into additional steps.
+[000:19.2268] So instead of writing the essay on one go, you might
+[000:19.2620] instead have it write the first draft and then
+[000:19.2880] consider what parts need revision and revise the
+[000:19.3172] draft. And this would be how I as a human might go
+[000:19.3488] about it to not just write the final essay at
+[000:19.3864] my first attempt, but write the first draft and then
+[000:19.4076] read over it, which is another step that is
+[000:19.4456] pretty decent at.
+[000:19.4560] And then based on my own critique of my own
+[000:19.4752] essay, I'll revise the draft.
+[000:19.4956] So the recap, I started off with direct generation,
+[000:19.5312] just one step, decided that it wasn't good enough
+[000:19.5584] and so broke it down into three steps.
+[000:19.5820] And it made me decide that still isn't good enough
+[000:20.00] and took one of the steps and further broken it down
+[000:20.300] or decompose it into three more steps, resulting
+[000:20.620] in this more complex, richer process for generating
+[000:20.1052] an essay. And depending on how satisfied you are
+[000:20.1384] with the results of this process, you may choose
+[000:20.1600] to even modify this essay generation process further.
+[000:20.1980] Let's look at the second example of how to decompose
+[000:20.2268] complex tasks into smaller steps.
+[000:20.2580] Take the example of responding to basic customer
+[000:20.2864] order inquiries. The first step that the human
+[000:20.3132] customer service agent might carry out might be
+[000:20.3368] to first extract the key information, such as
+[000:20.3656] who is this email from? What do they order?
+[000:20.3900] And what is the order number? And these are
+[000:20.4176] things that could do. So I could just say,
+[000:20.4428] let's do that. The second step would be to then
+[000:20.4700] find the relevant customer records. So to write
+[000:20.5016] and generate the relevant database queries to
+[000:20.5280] pull up the order of what the customer had ordered
+[000:20.5516] and what I shipped and so on. I think an LLM
+[000:20.5748] with the ability to call a function to query
+[000:21.132] the orders database should be to do that.
+[000:21.444] And lastly, having pulled up the customer record
+[000:21.688] or the customer order record, I might then
+[000:21.908] write and send a response back to the customer.
+[000:21.1144] And I think with the information we pulled up,
+[000:21.1324] this third step is also doable with an LLM if
+[000:21.1612] I give the option to call an API to send an email.
+[000:21.1944] So this would be another example of taking a
+[000:21.2188] task of responding to customer email and
+[000:21.2480] breaking it down into three individual steps
+[000:21.2736] where I can look into these steps and say, yep,
+[000:21.2944] I think an LLM or an LLM with the ability
+[000:21.3212] to call a function to query a database or
+[000:21.3444] send an email should be able to do that.
+[000:21.3660] Just one last example for the invoice
+[000:21.3896] processing. After a PDF invoice has been
+[000:21.4156] converted to text, the first step is to pull out
+[000:21.4424] the required information, the name of the
+[000:21.4652] bill, the address, the due date, the amount
+[000:21.4888] due and so on. And now I should be able to do
+[000:21.5096] that. And then if I want to check that the
+[000:21.5416] information was extracted and save it in a new
+[000:21.5664] database entry, then I think an LLM should
+[000:21.5916] be able to help me call a function to update
+[000:22.184] the database record. And so to implement this,
+[000:22.428] implement an agent workflow to carry out
+[000:22.708] basically these two steps. When building
+[000:22.952] agent workflows, I think of myself as
+[000:22.1232] having a number of building blocks. One
+[000:22.1456] important building block would be large
+[000:22.1660] language models or maybe large multimodal
+[000:22.1868] models if I want to try the process,
+[000:22.2092] images or audio as well. And LLM is good at
+[000:22.2332] generating texts, deciding what to call,
+[000:22.2576] maybe extracting information. For some
+[000:22.2852] party specialized tasks, I might also use
+[000:22.3100] some other AI models, such as AI model
+[000:22.3408] for converting a PDF to text or for text
+[000:22.3716] speech or for image analysis. In addition
+[000:22.3980] to AI models, I also have access to a
+[000:22.4268] number of software tools, including
+[000:22.4584] different APIs that I can call to do
+[000:22.4780] voice search, to get maybe real-time
+[000:22.5036] weather data, to send emails, check
+[000:22.5236] calendar and so on. And I might also
+[000:22.5516] have tools to retrieve information, to
+[000:22.5780] pull up data from a database or to
+[000:23.40] implement RAG or retrieval augmented
+[000:23.264] generation where I can look up a large
+[000:23.444] text database and find the most relevant
+[000:23.632] text. Or I might also have tools to
+[000:23.888] execute code. And this is a tool that
+[000:23.1112] lets an LLM write code and then run
+[000:23.1340] the code on your computer to do a huge
+[000:23.1600] range of things. In case some of these
+[000:23.1784] tools seem a bit foreign to you, don't
+[000:23.1936] worry about it. We'll go through the
+[000:23.2116] most important tools in much greater
+[000:23.2288] detail in a later module. But I think
+[000:23.2592] of a lot of my work when I'm building
+[000:23.2736] an Asian workflow as looking at the
+[000:23.2952] work that the person or business is
+[000:23.3104] doing and then trying to figure out
+[000:23.3292] with these building blocks, how can I
+[000:23.3456] sequence these building blocks together
+[000:23.3656] in order to carry out the tasks that I
+[000:23.3904] want my system to carry out. And this is
+[000:23.4160] why having a good understanding of what
+[000:23.4360] building blocks are available, which I
+[000:23.4608] hope you have a better sense of by the
+[000:23.4848] end of this course as well, will allow
+[000:23.4992] you to better envision what agentic
+[000:23.5192] workflows you can build by combining
+[000:23.5384] these building blocks together. So to
+[000:23.5584] summarize, one of the key skills in
+[000:23.5808] building agentic workflows is to look
+[000:23.5976] at a bunch of stuff that maybe someone
+[000:24.176] does and to identify the discrete
+[000:24.464] steps that it could be implemented
+[000:24.728] with. And when I'm looking at the
+[000:24.928] individual discrete steps, one
+[000:24.1104] question I'm always asking myself is
+[000:24.1304] can this step be implemented with
+[000:24.1544] either an LLM or with one of the tools
+[000:24.1816] such as an API or a function call
+[000:24.2032] that I have access to? And in case the
+[000:24.2272] answer is no, I'll then often ask
+[000:24.2448] myself how would I as a human do this
+[000:24.2704] step? And is it possible to decompose
+[000:24.2944] this further or break this down into
+[000:24.3120] even smaller steps that then maybe
+[000:24.3432] is more amenable to implementation with
+[000:24.3664] an LLM or with one of the
+[000:24.3832] software tools that I have? So I hope
+[000:24.4096] this gives you a rough sense of how to
+[000:24.4304] think about TASC composition in case
+[000:24.4560] you feel like you don't fully have it
+[000:24.4744] yet, don't worry about it. We'll go
+[000:24.4912] through many more examples in this
+[000:24.5056] course and you have a much better
+[000:24.5224] understanding of this by the end of
+[000:24.5384] this course. But it turns out that
+[000:24.5608] as you build agentic workflows, you
+[000:24.5824] find that often you build an
+[000:24.5960] initial TASC composition, initial
+[000:25.208] agentic workflow and then you want to
+[000:25.480] keep on iterating and improving on it
+[000:25.696] quite a few times until it delivers
+[000:25.896] the level of performance that you want.
+[000:25.1144] And to drive this improvement process
+[000:25.1352] which is found important for many
+[000:25.1528] projects, one of the key skills is
+[000:25.1736] to know how to evaluate your
+[000:25.1928] agentic workflow. So in the next
+[000:25.2184] video we'll talk about evaluations or
+[000:25.2464] evals and just be a key component
+[000:25.2696] for how you can build and also
+[000:25.2896] keep on improving your workflows to get
+[000:25.3088] the performance that you want.
+[000:25.3264] Let's talk about evals in the next
+[000:25.3440] video. I've worked with many different
+[000:25.3749] teams on building agentic workflows
+[000:25.3965] and I found that one of the biggest
+[000:25.4213] predictors for whether someone is
+[000:25.4405] able to do it really well
+[000:25.4573] versus be less efficient at it is
+[000:25.4869] whether or not they're able to drive
+[000:25.5029] a really disciplined evaluation
+[000:25.5237] process. So your ability to drive
+[000:25.5533] evals for your agentic workflow
+[000:25.5741] makes a huge difference in your ability
+[000:26.13] to build them effectively.
+[000:26.245] In this video we'll take a quick overview
+[000:26.445] of how to build evals and this is a
+[000:26.677] subject that will actually go into
+[000:26.869] much deeper in a later module in this
+[000:26.1117] course. Let's take a look.
+[000:26.1309] After building an agentic workflow
+[000:26.1557] like this one for responding to
+[000:26.1773] customer order inquiries, it turns out
+[000:26.1989] that it's very difficult to know in
+[000:26.2149] advance
+[000:26.2237] what are the things that could go
+[000:26.2429] wrong and so rather than trying to
+[000:26.2629] build your valuations in advance.
+[000:26.2788] What I recommend is you just look at the outputs and
+[000:26.3184] Manually look for things that you wish it was doing better. For example
+[000:26.3696] Maybe you read a lot of outputs and find that it is unexpectedly
+[000:26.4120] Mentioning your competitors more than it should. Many businesses don't want their agents to mention
+[000:26.4756] Competitors because it just creates an awkward situation and if you read some of these outputs
+[000:26.5176] Maybe you'll find that there's something that says I'm glad you shot of us were much better than a competitor
+[000:26.5636] Complicable or maybe sometimes say sure it should be fun unlike rival code
+[000:27.52] We make returns easy and you may look at this and go gee
+[000:27.328] I really don't want this to mention
+[000:27.624] Competitors this will be the example of a problem that is really hard to anticipate in advance of building this agentic workflow
+[000:27.1336] So the best practice is really to build it first and then examine it to figure out
+[000:27.1764] Where it is not yet satisfactory and then to find ways to evaluate as was improved the system to eliminate the ways
+[000:27.2496] That it is still not yet satisfactory
+[000:27.2764] Assuming your business considers it an error or a mistake to mention competitors in this way
+[000:27.3420] Then as you work on eliminating these competitive mentions one way to track progress with to add an evaluation or an eval
+[000:27.4176] To track how often this error occurs
+[000:27.4500] So if you have a name list of competitors like comp code rival code the other code
+[000:27.5008] Then you can actually write code to just search in your own output for how often it mentions these
+[000:27.5688] competitors by name and count up as a number as a fraction of the overall responses how frequently it
+[000:28.364] mistakenly mentions
+[000:28.504] competitors one nice thing about the problem of competitor mentions is is a
+[000:28.1056] objective metric meaning either the competitor was mentioned or not and for
+[000:28.1532] Objective criteria you can write code to check for how often this specific error occurs
+[000:28.2252] But because elements output free texts are also going to be criteria by which you want to evaluate as output that may be more
+[000:28.3036] Subjective and whereas harder to just write code to output a black and white score in this case
+[000:28.3644] Using a LLM as a judge is a common technique to evaluate the output
+[000:28.4184] So for example if you're building a research agent to do research on different topics
+[000:28.4680] Then you can use another OM and prompt it to maybe say assign the following essay quality score between one and five
+[000:28.5448] Where one is the worst and five is the best essay here
+[000:28.5836] I'm using a Python expression to mean your copy paste the generator essay into this
+[000:29.368] So you can prompt the LLM to read the essay and assign it a quality score
+[000:29.872] Then I'm asked a research agent to write a number of different research reports
+[000:29.1308] For example on recent developments in black hole science or using robots to harvest fruit
+[000:29.1904] And then in this example, maybe the judge OM assigns the essay on black holes a score of three
+[000:29.2568] the essay on robot harvesting a score of four and as you work on improving your research agents
+[000:29.3136] Hopefully you see these scores go up over time
+[000:29.3420] It turns out by the way that ohms are actually not that good at these one to five scale ratings
+[000:29.4020] You can give it a shot but I personally tend not to use this technique that much myself
+[000:29.4420] But in a later module you learn some better techniques to have an OM output
+[000:29.4908] More accurate scores than asking it to output scores on a one to five scale
+[000:29.5268] Although some people will do this maybe at an initial cut as an OM as judge type of eval
+[000:29.5852] Just to give a preview of some of the agent type AI evals that you learned about late in this course
+[000:30.420] You've already heard me talk about how you can write quotes so evaluate objective criteria
+[000:30.908] such as did it mention the competitor or not or use an OM as a judge for more subjective
+[000:30.1324] criteria such as what's the quality of this essay but later you learn about two major types
+[000:30.1780] of evals one is end to end where you measure the output quality of the entire agent as well
+[000:30.2364] as component level evals we might measure the quality of the output of a single step in
+[000:30.2892] an agentic workflow and turns out that these are useful for driving different parts of your
+[000:30.3348] development process and one thing I do a lot as well is just examine the intermediate outputs
+[000:30.3948] or something called as a traces of the LM in order to understand where it is falling
+[000:30.4492] short of my expectations and we call this error analysis where we just read through the
+[000:30.4972] intermediate outputs a very single step to try to spot opportunities for improvements
+[000:30.5388] and it turns out being able to do evals and error analysis is a really key skill so much more
+[000:30.5956] to say about this in the fourth module in this course we're nearly to the end of this first
+[000:31.476] module before moving on I just want to share with you what I think are the most important
+[000:31.916] design patterns for building agentic workflows let's go take a look at that in the next video
+[000:31.1615] we build agentic workflows by taking building blocks and putting them together to sequence out
+[000:31.2119] these complex workflows in this video I'd like to share with you a few of the key design patterns
+[000:31.2743] which have patterns for how you can think about combining these building blocks into
+[000:31.3247] more complex workflows let's take a look I think four key design patterns for building
+[000:31.3727] agentic workflows are perfection two-use planning and multi-gene collaboration
+[000:31.4239] let me briefly go over what they mean and then we'll actually go through
+[000:31.4671] most of these in-depth between the schools as well the first of the major design patterns is
+[000:31.5231] reflection so I might go to an LM agent and ask you to write code and it turns out that
+[000:31.5863] an LM might then generate code like this you know defines here a Python function to do a certain
+[000:32.359] task I could then construct a prompt that looks like this I can say here's code intended for a
+[000:32.855] certain task and then copy paste whatever the other had just output back into this prompt and
+[000:32.1311] then I ask it check the code carefully for correctness, style and efficiency and give
+[000:32.1663] constructive criticism and it turns out that the same LM model prompted this way may be able
+[000:32.2135] to point out some problems with the code and if I then take this critique and feed it back
+[000:32.2759] to the model to say looks like this bug could you change the code to fix it then it may
+[000:32.3319] actually come with a better version of the code to give a preview of two-use if you're able to run
+[000:32.3991] the code and see where the code fails then feeding that back to the LM can also cause it to be able
+[000:32.4759] to iterate and generate a much better say v3 version 3 of the code so reflection is a common design
+[000:32.5407] pattern where you can ask the LM to examine his own outputs or maybe bring in some external
+[000:32.5951] sources of information such as run the code and see if it generates any error messages
+[000:33.455] and use that as feedback to iterate again and come over a better version of his output and this
+[000:33.1055] design pattern is in magic it does not result in everything working 100% of the time but sometimes
+[000:33.1623] it can be a nice bump in the performance of your system now I've drawn this as if it was a single
+[000:33.2183] LM that I'm prompting but to foreshadow multi-agent workflows you can also imagine
+[000:33.2815] instead of having the same model critique yourself you can imagine having a critic agent and all that
+[000:33.3359] is is an LM that's been prompted with instructions like your role as a critique code his code intended
+[000:33.3967] for a task check the code carefully and so on and the second critic agent maybe the point of errors
+[000:33.4463] or run unit tests and like having two simulated agents where each agent is just an LM prompted
+[000:33.5127] to take on a certain persona you and have them go back and forth to iterate to get a better
+[000:33.5647] output in addition to reflection pattern the second important design pattern is to use where today
+[000:34.327] OMS can be given tools meaning functions that they can call in order to get work done for example
+[000:34.959] if you also know what's the best coffee maker according to reviewers and you give it a web
+[000:34.1367] search tool then it can actually search the internet to find much better answers or a code
+[000:34.1895] execution tool if you also math question like if I invest $100 a compound interest whatever
+[000:34.2479] it can then write code and execute code to compute an answer today different developers
+[000:34.2975] have given OMS many different tools for everything for math or data analysis to gather information
+[000:34.3575] by fetching things from the web or for various databases to interface with productivity apps
+[000:34.4023] like email calendar and so on as well as to process images and much more and the ability
+[000:34.4623] of an LM to decide what tools to use meaning what functions to call that lets the model
+[000:34.5263] get a lot more done the third of the four design patterns is planning this is an example from a
+[000:34.5943] paper called hugging gpt in which if you ask a system to please generate an image where a girl
+[000:35.671] is reading a book kind of poses the same as the boy in the image then please describe the new
+[000:35.1047] emission of voice then a model can automatically decide that to carry this task at first needs
+[000:35.1631] to find a post determination model to figure out the post of the boy then to post the image
+[000:35.2167] to generate a picture of a girl and image the text and then finally text the speech and so
+[000:35.2703] in planning an LM decides what is the sequence of actions it needs to take in this case it is
+[000:35.3351] a sequence of API calls so that it can then carry out the right sequence of steps in the right
+[000:35.3943] order in order to carry out the task so rather than to developer hard coding the sequence
+[000:35.4503] of steps in advance this actually lets the LM decide what are the steps to take agents have
+[000:35.5087] planned today are harder to control and several more experimental but sometimes it can give really
+[000:35.5615] delightful results and then finally multi-agent workflows just as a human manager might hire
+[000:36.263] a number of others to work together on a complex project in some cases it might make sense for
+[000:36.767] you to hire a set of multiple agents maybe each of which specializes in a different role and
+[000:36.1375] have them work together to accomplish a complex task the picture you see here on the left
+[000:36.1863] is taken from a project called chat dev which is a software framework created by Chen Qian and
+[000:36.2487] collaborators in chat dev multiple agents with different roles like chief executive officer
+[000:36.3047] programmer tester designer and so on collaborate together as if they were a virtual software
+[000:36.3663] company and can collaboratively complete a range of software development tasks
+[000:36.4247] let's consider another example if you want to write a marketing brochure maybe you think
+[000:36.4735] of hiring a team of three people such as a researcher to do online research a marketer
+[000:36.5327] to write the marketing text and then finally an editor to edit and polish the text and so
+[000:36.5943] in a similar way you might consider building a multi-agent workflow in which you have a
+[000:37.495] simulated research agent a simulated marketer agent and a simulated editor agent that then
+[000:37.1151] come together to carry out this task for you multi-agent workflows are more difficult to
+[000:37.1719] control since you don't always know ahead of time what the agents will do but research has shown
+[000:37.2279] that they can result in better outcomes for many complex tasks including things like writing
+[000:37.2831] biographies or deciding on chess moves to make a game you learn more about multi-agent workflows
+[000:37.3375] later in this course as well and so that i hope you have a sense of what agentic workflows
+[000:37.3903] can do as well as of whether the key challenges of finding building blocks and putting them
+[000:37.4431] together may be via these design patterns in order to implement an agentic workflow and of
+[000:37.5007] course also developing evals you can see how your system is doing and keep on improving on it
+[000:37.5655] in the next module i'd like to share with you a deep dive into the first of these design patterns
+[000:38.351] that is reflection and you find that is a maybe surprisingly simple to implement technique
+[000:38.999] that can give the performance of your system sometimes a very nice bump so let's go on to
+[000:38.1591] the next module to learn about the reflection design pattern in this module i'd like to share
+[000:38.2260] of your practical tips for building agentic ai workflows i hope that these tips will enable you
+[000:38.2788] to be much more effective than the typical developer at building these types of systems
+[000:38.3465] i find that when developing an agentic ai system it's difficult to know in advance
+[000:38.3953] where it will work and where it won't work so well and that's where you should focus your effort
+[000:38.4529] so very common advice is to try to build even a quick and dirty system to start so you can
+[000:38.5153] then try it out and look at it to see where it may not yet be working as well as you wish
+[000:38.5769] to didn't have much more focused efforts to develop it even further in contrast i find
+[000:39.329] that it's sometimes less useful to you know sit around for too many weeks theorizing and
+[000:39.841] hypothesizing how to build it is often better to just build a quick system in a safe reasonable way
+[000:39.1561] that doesn't leak data kind of doing the responsible way but just build something quickly so you can
+[000:39.2097] look at it and then use that initial prototype to prioritize and drive further development let's
+[000:39.2697] start an example of what might happen after you build a prototype i want to use as a first
+[000:39.3289] example the invoice processing workflow that you've seen previously with the tusks extract
+[000:39.3849] four required fields and then they save it to a database
+[000:39.4183] record. After having built such a system, one thing you might do is find a handful of invoices,
+[000:39.4799] maybe 10 or 20 invoices and go through them and just take a look at their output and see what
+[000:39.5303] went well and if there were any mistakes. So let's see look through 20 invoices, you find that
+[000:39.5807] invoice one is fine, the output looks correct. For invoice two, maybe confuse the date of the
+[000:40.343] invoice that is when was the invoice issued with the due date of the invoice and in this task
+[000:40.815] we want to extract the due date, subsequent issue payments on time. So then I might note down in a
+[000:40.1375] document or in a spreadsheet that for invoice two, the dates were mixed up, maybe invoice D was fine,
+[000:40.1887] invoice four was fine and so on. But as I go through this example, I find that there are quite a lot
+[000:40.2367] of examples where it had mixed up the dates. So in a space on going through a number of examples
+[000:40.2991] like this, that in this case, you might conclude that one common error mode is that it is struggling
+[000:40.3671] with the dates. In that case, one thing you might consider would be to of course figure out
+[000:40.4271] how to improve your system to make it extract due dates better, but also maybe write an eval to
+[000:40.4863] measure the accuracy with which it is extracting due dates. In comparison, if you had found that it
+[000:40.5487] was extracting the billet address incorrectly, who knows, maybe you have billets with unusual
+[000:41.55] sounding names and so maybe struggles with billets or especially if you have international billets
+[000:41.519] whose names may not even all be English letters, then you might instead focus on building an eval
+[000:41.1063] for the billet address. So one of the reasons why building a quick and dirty system and looking
+[000:41.1591] at the output is so hopeful is it even helps you decide what do you want to put the most effort
+[000:41.2127] into evaluating. Now, if you've decided that you want to modify your system to improve the
+[000:41.2847] accuracy with which it is extracting the due date of the invoice, then to track progress,
+[000:41.3375] it might be a good idea to create an evaluation or an eval to measure the accuracy of date extraction.
+[000:41.4047] There are probably multiple ways one might go about this, but let me share with you how I might
+[000:41.4463] go about this. To create a test set or an evaluation set, I might find 10 to 20 invoices and
+[000:41.5183] manually write down what is a due date. So maybe one invoice is a due date of August 20 of 2025
+[000:41.5775] that I write it down in the standard year month date format. And then to make it easy to evaluate
+[000:42.471] in code later, I would probably write the prompt to the LM to tell it to always format the due date
+[000:42.999] in this year month date format. And with that, I can then write code to extract out the one date
+[000:42.1623] that the LM has output, which is the due date, because that's the one day we care about. So
+[000:42.1975] this is a regular expression pattern matching, you know, four numbers, so the year two for the
+[000:42.2423] month to the date, and then extract that out. And then I can just write code to test if the extract
+[000:42.2991] date is equal to the actual date that is the ground truth annotation I had written down.
+[000:42.3575] So with an eval set of say 20 or so invoices, I build them into changes to see if the
+[000:42.4143] percentage of time that it gets the extracted date correct is hopefully going up as I tweak
+[000:42.4711] my prompts or tweak other parts of my system. So just to summarize what we've seen so far,
+[000:42.5199] we build a system, then look at outputs to discover where it may be behaving in an
+[000:42.5671] unsatisfactory way, such as do these are wrong, then to drive improvements to this important
+[000:43.223] output, put in place a small eval with say just 20 examples to help us track progress.
+[000:43.735] And this lets me go back to two prompts, try different algorithms and so on to see if I
+[000:43.1159] can move up this metric of due date accuracy. So this is what improving a
+[000:43.1711] agent to AI workflow will often feel like look at the output, see what's wrong.
+[000:43.2095] Then if you know how to fix it, just fix it. But if you need a longer process of
+[000:43.2431] improving it, then put a place in eval and use that to drive further development.
+[000:43.2799] One other thing to consider is if after working for a while, if you think those
+[000:43.3223] 20 examples you had initially aren't good enough, maybe they don't cover all the
+[000:43.3591] cases you want, or maybe 20 examples is just too few, then you can always add to
+[000:43.3967] the eval set over time to make sure it better reflects your personal judgments on
+[000:43.4447] whether or not the system's performance is sufficiently satisfactory.
+[000:43.4847] So this is just one example. For the second example, let's look at building a
+[000:43.5207] marketing copy assistant for writing captions for Instagram.
+[000:43.5599] Where to keep things to sync, let's say a marketing team tells us that they want
+[000:43.5967] captions that are at most 10 words long. So we would have an image of a product,
+[000:44.471] say a pair of sunglasses that we want to market, and then have a user query
+[000:44.879] like these right of caption to sell these sunglasses, and then have a
+[000:44.1343] LLM or large multimodal model analyze the image and the query and generate a
+[000:44.1855] description of the sunglasses. And there are lots of different ways that
+[000:44.2255] a marketing copy assistant may go wrong, but let's say that you look at the
+[000:44.2647] output and you find that the copy or the text generated mostly sounds okay,
+[000:44.3047] but maybe it's just sometimes too long. So for the sunglasses input,
+[000:44.3383] generate 17 words. If you have a coffee machine is okay,
+[000:44.3663] stylish is okay, blue shirt, 14 words, blender, 11 words.
+[000:44.4063] So it looks like in this example, the LLM is having a hard time
+[000:44.4415] adhering to the length guideline. So again, there are lots of things that
+[000:44.4831] could have gone wrong with a marketing copy assistant,
+[000:44.5087] but if you find that is struggling with the length of the output,
+[000:44.5455] they might build an eval to track this so that you can make improvements
+[000:44.5935] and make sure it's getting better at adhering to the length guideline.
+[000:45.343] So to create an eval to measure the text length, what you might do is
+[000:45.703] create a set of test stars, so a marker, a pair of sunglasses, a coffee machine and so on,
+[000:45.1103] and maybe create 10 to 20 examples. Then you would run each of them through
+[000:45.1631] your system and write code to measure the word counts of the output.
+[000:45.2071] So this is Python code to measure the word counts of a piece of text.
+[000:45.2527] Then lastly, you would compare the length of the generated text
+[000:45.2919] to the 10 word target limit. So if word counts, let's go to 10,
+[000:45.3375] non-correct plus equals one. One difference between this and the previous
+[000:45.3823] invoice processing example is that there is no per example ground truth.
+[000:45.4343] The target is just 10, same for every single example. Whereas in contrast
+[000:45.4743] for the invoice processing example, we had to generate a custom target label
+[000:45.5199] that is the correct due date of the invoice and we're testing the outputs
+[000:45.5663] against that per example ground truth. I know I use a very simple workflow
+[000:46.79] for generating these captions but these type of evals can be applied
+[000:46.447] to much more complex generation workflows as well.
+[000:46.743] Let me touch on one final example in which we'll revisit the research agents
+[000:46.1239] we've been looking at. If you look at the output of
+[000:46.1583] the research agents on different input prompts, let's say that
+[000:46.1967] when you ask it to write an article on recent breakthroughs in black hole signs,
+[000:46.2415] you find that it missed some high-profile result that had lost its
+[000:46.2759] news coverage. So this is an unsatisfactory result. Or if you ask it to
+[000:46.3167] research renting versus buying home in Seattle or seems to do a good job or
+[000:46.3543] robotics for harvesting fruit, well it didn't mention a leading equipment
+[000:46.3991] company. So based on this evaluation, it looks like
+[000:46.4335] sometimes it misses a really important point that a human expert writer
+[000:46.4791] would have captured. So then I would create an eval to measure
+[000:46.5255] how often it captures the most important points. For example,
+[000:46.5607] you might come up with a number of example prompts on black holes,
+[000:47.31] robotic harvesting and so on. And for each one come up with let's say
+[000:47.391] three to five ghost standard discussion points for each of these topics.
+[000:47.823] Notice that here we do have a per example
+[000:47.1175] annotation because the ghost standard talking points that is the most
+[000:47.1503] important talking points, they are different for each of these examples.
+[000:47.1863] With these ground truth annotations, you might then use an LMS
+[000:47.2191] Judge to count how many of the ghost standard talking points
+[000:47.2599] were mentioned. And so an example prompt might be to say
+[000:47.2967] determine how many of the five ghost standard talking points are present in the
+[000:47.3343] provided essay. You have the optional prompts, the essay text, ghost standard
+[000:47.3663] points and so on. And have it return a JSON object with two
+[000:47.3967] cheeses, the scores, how many of the points 0 to 5 to the
+[000:47.4311] score as well as an explanation. And this allows you to get a score
+[000:47.4799] for each prompt in your evaluation set. In this example, I'm using LMS Judge
+[000:47.5431] to count how many of the talking points were mentioned because there's so many
+[000:47.5839] different ways to talk about these talking points. And so a
+[000:48.191] regular expression or a code for simple pattern matching
+[000:48.551] might not work that well, which is why you might use LMS Judge
+[000:48.943] and treat this as a slightly more subjective evaluation for whether or
+[000:48.1343] not say event horizons were adequately mentioned. So this
+[000:48.1711] is your third example of how you might build
+[000:48.1983] evals. In order to think about how to build evals for your application,
+[000:48.2503] the evals you build will often have to reflect whatever
+[000:48.2863] you see or your word about going wrong in your application.
+[000:48.3287] And it turns out that broadly there are two axes of evaluation. On the top
+[000:48.3927] axis is the way you evaluate the output. In some cases, you
+[000:48.4407] evaluate it by writing code with objective evals. And sometimes you
+[000:48.4991] use an OM as a judge for more subjective evals. On the other
+[000:48.5503] axis is whether you have a per example ground truth or not.
+[000:49.23] So for checking invoice data extraction, we were writing code to evaluate
+[000:49.543] if we got the actual date. And that had a per example
+[000:49.951] ground truth because each invoice has a different actual date.
+[000:49.1335] But in the example where we checked modeling copy length,
+[000:49.1679] every example had a length limit of 10. And so there was no per
+[000:49.2167] example ground truth for that problem. In contrast, for counting
+[000:49.2559] gold standard talking points, there was a per example
+[000:49.2887] ground truth because each article had different important
+[000:49.3191] talking points. But we use an OM as a judge to read the
+[000:49.3503] essay to see if those topics were adequately mentioned
+[000:49.3839] because there's so many different ways to mention the talking
+[000:49.4095] points. And the loss of the four hordes would be
+[000:49.4455] OM as a judge with no per example ground truth.
+[000:49.4807] And one place where we saw that was if you are grading charts
+[000:49.5199] with a rubric, this is when we're looking at visualizing the
+[000:49.5503] coffee machine sales. And if you ask it to grade a chart
+[000:49.5847] according to a rubric, such as whether it's
+[000:50.55] clear access labels and so on, there is the same rubric
+[000:50.367] for every chart. And that would be using an OM as a judge
+[000:50.687] but without a per example ground truth. So I find this
+[000:50.975] two by two grid as maybe a useful way to think about the
+[000:50.1255] different types of evals you might construct for your
+[000:50.1535] application. And by the way, these are sometimes also
+[000:50.1807] called end to end evals because one end is the input end,
+[000:50.2175] such as the user query problem. And the other end is the
+[000:50.2479] final output. And so all of these are evals for
+[000:50.2807] the entire end to end systems performance.
+[000:50.3183] So just to wrap up this video, I'd like to share a few
+[000:50.3439] final tips for designing end to end evals. First, quick
+[000:50.3791] and dirty evals is fine to get started. I feel like I see
+[000:50.4207] quite a lot of teams that are almost paralyzed because
+[000:50.4519] they think building evals is this massive multi-week
+[000:50.4823] effort and so they take longer than would be ideal to
+[000:50.5175] get started. But I think just as you iterate on an
+[000:50.5535] agentic workflow and make it better over time, you
+[000:50.5791] should plan to iterate on your evals as well. So if
+[000:51.95] you put in place 10, 15, 20 examples as your first
+[000:51.495] cut at evals and rice and cold or try prompting them as a
+[000:51.815] judge, just do something to start to get some metrics
+[000:51.1095] then they can complement the human eye at looking at the
+[000:51.1431] output and then there's a blend of the two that can drive
+[000:51.1671] your decision making. And as the evals become more
+[000:51.1903] sophisticated over time, you can then shift more and more of
+[000:51.2183] your trust to the metric based evals rather than
+[000:51.2495] needing to read over your hundreds of outputs every
+[000:51.2783] time you tweak a prompt somewhere. And as you go to
+[000:51.3039] this process, you'll likely find ways to keep on
+[000:51.3383] improving your evals as well. So if you had 20
+[000:51.3727] examples to start, you may then run into places where
+[000:51.4039] your evals fail to capture your judgment about what
+[000:51.4551] system is better. So maybe you update the system and
+[000:51.4895] you look at it and you feel like this got to be
+[000:51.5111] work much better, but your eval fails to show the
+[000:51.5415] new system achieving the highest score. If that's
+[000:51.5671] the case, that's often an opportunity to go maybe
+[000:51.5999] collect the larger evals set or change the way you
+[000:52.247] evaluate the output to make it correspond better to
+[000:52.543] your judgment as to what system is actually working
+[000:52.831] better. And so your evals will get better over time. And
+[000:52.1111] lastly, in terms of using evals to gain inspiration
+[000:52.1455] as to what to work on next, long innovation to
+[000:52.1679] workflows are being used to automate tasks that
+[000:52.1975] say humans can do. And so I find for such applications,
+[000:52.2343] I'll look for places where the performance is
+[000:52.2543] worse than that of an expert human and that often
+[000:52.2791] gives me inspiration for where to focus my efforts
+[000:52.3111] or what are the types of examples that I may
+[000:52.3311] really get my agent workflow to work better than
+[000:52.3623] it is currently. So I hope that after you build
+[000:52.3959] that quick and dirty system, you'll think about
+[000:52.4151] when it would make sense to start putting in
+[000:52.4391] some evals to track the potentially problematic
+[000:52.4679] aspects of the system and that that will then
+[000:52.4879] help you drive improvements to the system.
+[000:52.5185] In addition to helping you drive improvements,
+[000:52.5441] it turns out that
+[000:52.5577] There's a method of evals that helps you hone in of your entire agentic system.
+[000:53.149] What are the components most worth focusing your attention on?
+[000:53.565] Because agentic systems often have many pieces.
+[000:53.865] So which piece is going to be most productive for you to spend time working to improve?
+[000:53.1465] Turns out being able to do this well is a really important
+[000:53.1741] skill for driving efficient development of agentic workflows.
+[000:53.2137] In the next video, I'd like to deep dive into this topic.
+[000:53.2429] So let's go on to the next video.
+[000:53.2715] Let's say you've built an agentic workflow and it is not yet working as well as you
+[000:53.3159] wish, and this happens to be all the time, by the way, I'll often build a quick and
+[000:53.3543] dirty system and it doesn't do as well as I wish it would.
+[000:53.3891] The question is, where do you focus your efforts to make it better?
+[000:53.4323] Turns out agentic workflows have many different components and working on some
+[000:53.4735] of the components could be much more fruitful than working on some other components.
+[000:53.5183] So your skill at choosing where to focus your efforts makes a huge difference in
+[000:53.5675] the speed with which you can make improvements to your system.
+[000:53.5963] And I found that one of the biggest predictors for how efficient and how good
+[000:54.431] the team is, is whether or not they're able to drive a disciplined error
+[000:54.907] analysis process to tell you where to focus your efforts.
+[000:54.1275] So this is an important skill.
+[000:54.1455] Let's take a look at how to carry out your analysis.
+[000:54.1727] In the research agent example, we had carried out an error analysis in the previous
+[000:54.2307] video and we saw that it was often missing key points and a human expert
+[000:54.2803] would have made inviting essays on certain topics.
+[000:54.3095] So now that you've spotted this problem that is sometimes missing key points,
+[000:54.3547] how do you know what to work on?
+[000:54.3799] It turns out that of the many different steps in this work,
+[000:54.4067] though, almost any of them could have contributed to this problem of missing key points.
+[000:54.4607] For example, maybe the first LLM was generating search terms that weren't great.
+[000:54.5079] So it was just searching for the wrong things and did not discover the right articles.
+[000:54.5539] Or maybe use a web search engine that just wasn't very good.
+[000:54.5851] There are multiple web search engines out there.
+[000:55.35] In fact, actually quite a few that I tend to use for my own base applications.
+[000:55.491] And some are better than others.
+[000:55.679] Or maybe a web search was just fine.
+[000:55.895] But when we gave the list of web search results in LLM,
+[000:55.1175] maybe it didn't do a good job choosing the best handful to download.
+[000:55.1619] Maybe a web fetch has fear problems in this case,
+[000:55.1919] assuming you can fetch web pages accurately.
+[000:55.2143] But after dumping the web pages in LLM,
+[000:55.2359] maybe the LLM is ignoring some of the points in the documents we had fetched.
+[000:55.2891] So it turns out that there are teams that will sometimes look at this and go
+[000:55.3267] by gut to pick one of these components to work on.
+[000:55.3627] And sometimes that works.
+[000:55.3771] And sometimes that leads to many months of work with very low progress
+[000:55.4107] in the overall performance of the system.
+[000:55.4447] So rather than going by gut to decide which of these many components to work on,
+[000:55.4939] I think it's much better to carry out an error analysis to better understand
+[000:55.5479] each step in the workflow.
+[000:55.5643] And in particular, I'll often examine the traces and that means the
+[000:55.5999] intermediate output after each step in order to understand which components
+[000:56.479] performance is subpar, meaning say much worse than what a human expert would do.
+[000:56.1087] Because that points to where there may be room for significant improvement.
+[000:56.1527] Let's look at an example.
+[000:56.1635] If we ask the research agent to write an essay about recent news in black hole
+[000:56.2135] science, maybe the output search terms like these search for a black hole theory
+[000:56.2527] science event horizon telescope radio and so on.
+[000:56.2843] And I would then have a human expert look at these and see are these reasonable
+[000:56.3279] web search terms for writing about recent discoveries in black hole science.
+[000:56.3759] And maybe in this case an expert says these web searches look OK.
+[000:56.4187] They're all pretty similar to what I would do as a human.
+[000:56.4503] Then I look at the outputs of the web search and look at the URLs returned.
+[000:56.5099] So web search would return many different web pages and maybe one web page
+[000:56.5591] returns is that an elementary school student claims to crack a 30 year old
+[000:57.11] black hole mystery from Astro kid news.
+[000:57.263] And this doesn't look like the most rigorous share of you article.
+[000:57.655] And maybe examining all of the articles that web search returns causes you to
+[000:57.1191] conclude that is returning too many blog or popular press types of articles
+[000:57.1739] and not enough scientific articles to write a research report of the quality
+[000:57.2179] that you are looking for.
+[000:57.2299] It would be good to just look through the outputs of the other steps as well.
+[000:57.2623] Maybe the arm finds the best five sources you can.
+[000:57.2899] And then with Astro kid news, spacebar 2000, space fund news and so on.
+[000:57.3315] And it is by looking at the intermediate outputs that you can then try to get a sense
+[000:57.3855] of the quality of the output of each of these steps to introduce some terminology.
+[000:57.4243] The overall set of outputs of all of the intermediate steps is often called
+[000:57.4747] the trace of a run of this agent.
+[000:57.5007] And then some terminology you see in other sources as well is the output
+[000:57.5471] of a single step is sometimes called a span.
+[000:57.5771] This is terminology from the computer observability literature where people
+[000:58.259] try to figure out what computers are doing.
+[000:58.479] And in discourse, I use the word trace quite a bit.
+[000:58.795] I'll use the word span a little bit less, but you may see both of these terms
+[000:58.1155] on the internet.
+[000:58.1251] So by reading the traces, you start to get an informal sense of where
+[000:58.1731] it might be the most problematic components.
+[000:58.1963] In order to do this in the most systematic way, it turns out to be useful
+[000:58.2323] to focus your attention on the cases that the system is doing poorly on.
+[000:58.2771] Maybe write some essays just fine.
+[000:58.2975] The output is completely satisfactory.
+[000:58.3147] So I would put those aside and try to come up with a set of examples where
+[000:58.3511] for whatever reason, the final output of a research agent is not quite
+[000:58.3915] satisfactory and just focus on those examples.
+[000:58.4207] So just one of the reasons we call error analysis because we want to focus
+[000:58.4567] on the cases where the system made an error and we want to go through
+[000:58.5003] to figure out which components were most responsible for the error
+[000:58.5431] in the research agent output.
+[000:58.5671] In order to make this more rigorous, rather than reading and getting
+[000:58.5995] informal sense, you might actually build up a spreadsheet to more explicitly
+[000:59.531] count up where the errors are.
+[000:59.731] And by error, I mean when a step outputs something that performs
+[000:59.1223] significantly worse than maybe what a human expert would have given
+[000:59.1603] a similar input as that component.
+[000:59.1823] So I'll often do this myself in a spreadsheet.
+[000:59.2087] So I might build a spreadsheet like this.
+[000:59.2251] And so for the first query, we look at recent developments in black hole science.
+[000:59.2615] And I see that the search results has too many blog posts.
+[000:59.2923] Popular press articles, not enough scientific papers.
+[000:59.3243] And then based on this, it is true that the five best sources on grade.
+[000:59.3735] But here I won't say that the five best sources did a bad job because if the
+[000:59.4191] inputs to DLM for selecting the five best sources were all non-rigorous
+[000:59.4691] articles, then I can't blame this picking the five best sources for not
+[000:59.5071] picking better articles because it did the best it could have or as what did
+[000:59.5431] nearly as was in human might have given the same selection to choose from.
+[000:59.5771] And then you might go through this for different prompts.
+[001:00.83] Renting versus buying in Seattle, maybe a miss a well-known blog,
+[001:00.511] robotics for harvesting fruit, maybe in this case, we look at and say, oh,
+[001:00.883] the search terms are too generic and the search results also weren't good and so on.
+[001:00.1311] And then based on this, I would count up in my spreadsheet how often I
+[001:00.1779] observe errors in the different components.
+[001:00.2071] So in this example, to satisfy for the search terms five percent of the time,
+[001:00.2435] but I'm dissatisfied with the search results 45 percent of the time.
+[001:00.2795] And if I actually see this, I might just take a careful look at the search terms
+[001:00.3135] to make sure that the search terms really were OK and that poor choice of search
+[001:00.3515] terms were not what led to poor search results.
+[001:00.3775] But I really think the search terms are fine, but the search results are not.
+[001:00.4055] Then I would take a careful look at the web search engine I'm using and if
+[001:00.4403] there are any parameters to continue to make it bring back more relevant or
+[001:00.4795] higher quality results.
+[001:00.4931] There's this type of analysis that tells me in this example that maybe I really
+[001:00.5303] should focus my attention on fixing the search results and not on the other
+[001:00.5759] components of this agentic workflow.
+[001:01.07] So to wrap up this video, I find it is useful to develop a habit of looking at
+[001:01.559] traces after you build an agentic workflow, go ahead and look at the intermediate
+[001:01.967] outputs to get a feel for what is actually doing in every step so they can
+[001:01.1343] better understand if different steps are performing better or worse.
+[001:01.1735] And a more systematic error analysis may be done with a spreadsheet can let
+[001:01.2183] you gather statistics or count up which component performs poorly most frequently.
+[001:01.2679] And so by looking at what components are doing poorly, as well as where I have
+[001:01.3135] ideas for efficiently improving different components, then that will let you
+[001:01.3615] prioritize what component to work on.
+[001:01.3871] So maybe a component is problematic, but I don't have any ideas for improving it.
+[001:01.4279] So that would suggest maybe not prioritizing that as high.
+[001:01.4591] But if there is a component that is generating a lot of errors and if
+[001:01.4979] you have ideas for how to improve that, then that would be a good reason to prioritize
+[001:01.5375] working on that component.
+[001:01.5491] And I just want to emphasize that error analysis is a very helpful output
+[001:02.39] for you to decide where to focus your efforts because in any complex system,
+[001:02.535] there are just so many things you could work on.
+[001:02.739] It's too easy to pick something to work on and work on it for weeks or even
+[001:02.1151] months only to discover later that that did not result in improved performance
+[001:02.1603] in your overall system.
+[001:02.1739] And so using our analysis to decide where to focus your effort turns out to be
+[001:02.2119] incredibly useful for improving your efficiency.
+[001:02.2471] In this video, we went over error analysis with the research agent example.
+[001:02.3003] But I think our analysis is such an important topic.
+[001:02.3303] I want to go over some additional examples with you.
+[001:02.3567] So let's go on to the next video where we'll look at more examples of error
+[001:02.3979] analysis and agent work, though, may comprise many different types of components.
+[001:02.4595] And so your tools for improving different components will be pretty different.
+[001:02.4987] But I'd like to share with you some general patterns I've seen.
+[001:02.5283] Some components in your agent work, though, will be non-L1 based.
+[001:02.5679] So it may be something like a web search engine or a text retrieval component.
+[001:03.183] If that's part of your RAG or retrieval of mental engineering system,
+[001:03.515] some people code execution or maybe we're a separately trained machine
+[001:03.851] learning model, maybe speech recognition or detecting people in pictures and so on.
+[001:03.1271] So sometimes these non-L1 based components will have parameters or hyper parameters
+[001:03.1823] that you can tune.
+[001:03.1903] So for web search, you can tune things like the number of results or maybe the date
+[001:03.2303] range that you also web search engine to consider for a RAG text retrieval components.
+[001:03.2807] You might change the similarity threshold that determines what pieces of text
+[001:03.3215] consider similar or the chunk size.
+[001:03.3451] Often RAG systems will take texting, chop it up into smaller chunks for matching.
+[001:03.3911] So the main hyper parameters you could use.
+[001:03.4119] Or for people detection, you might change the detection threshold.
+[001:03.4463] So how sensitive it is and how likely it is to declare that it's found a person
+[001:03.4855] and just to trade off the false positives and false negatives.
+[001:03.5111] If you didn't follow all the details of the hyper parameters,
+[001:03.5331] I just discussed, don't worry about it.
+[001:03.5463] The details aren't that important, but often the components were parameters
+[001:03.5799] that you can tune.
+[001:03.5903] And then of course, you can also try to replace the component.
+[001:04.239] I do this a lot in my agent work, though, where I'll swap in different RAG
+[001:04.671] search engines or swap in different RAG providers and so on.
+[001:04.975] Just to see if some other provider might work better.
+[001:04.1311] Because of the diversity of non-LM based components,
+[001:04.1639] I think the techniques for how to improve it will be more diverse and
+[001:04.2011] dependent on exactly what that component is doing.
+[001:04.2323] For an LM based components, here are some options you might consider.
+[001:04.2779] One would be to try to improve your prompts.
+[001:04.3075] So maybe try to add more explicit instructions.
+[001:04.3359] Or if you know what few shot prompting is, that refers to adding one or more
+[001:04.3791] concrete examples of an example of an input and a desired output.
+[001:04.4215] And so a few shot prompting, which you can learn about from some deep
+[001:04.4531] and die short courses as well, is a technique that can give your LM
+[001:04.4951] some examples to hopefully hope it get better performing outputs written.
+[001:04.5427] Or you can also try a different LMS.
+[001:04.5719] So with ASV or other tools, it could be pretty easy to try multiple LMS.
+[001:05.227] And then you can use evals to pick the best model for your application.
+[001:05.651] Sometimes if a single step is too complex for one LM to do,
+[001:05.1019] you can consider if you want to decompose the toss into smaller steps
+[001:05.1375] or maybe decompose it into a generation step and then a reflection step.
+[001:05.1759] But more generally, if you have instructions that are very complex
+[001:05.2135] all within one step, maybe a single LM has a hard time following all those
+[001:05.2511] instructions and it can break the toss down to smaller steps that may be easier
+[001:05.2931] for say two or three calls in LM to carry out accurately.
+[001:05.3315] And lastly, something to try when the other methods aren't working well enough
+[001:05.3747] is to consider fine tuning a model.
+[001:05.4023] This tends to be quite a bit more complex than the other options.
+[001:05.4327] So it can be quite a bit more expensive as well in terms of developer time to implement.
+[001:05.4771] But if you have some data that you can use to fine tune an LM on,
+[001:05.5323] that could give you much better performance than prompting alone.
+[001:05.5707] So I tend not to fine tune a model until I've really exhausted the other options
+[001:06.135] because fine tuning tends to be quite complex.
+[001:06.431] But for applications where after trying everything else, if I'm still at,
+[001:06.863] you know, say 90 percent.
+[001:06.971] performance or 95% performance and I really need to e-call those last few percentage points of
+[001:06.1483] improvement and sometimes fine-tuning my own custom model is a great technique to use. I tend to do
+[001:06.2011] this only on the more mature applications because of how costly it is. It turns out that when you
+[001:06.2635] are trying to choose an arm to use, one thing that's very hopeful for you as a developer is if
+[001:06.3227] you have good intuitions about how intelligent or how capable different large language models
+[001:06.3739] are. What he can do is just try a lot of models and see what works best but I find that as I work
+[001:06.4148] with different models I start to hone intuitions about which models work best for what types of tasks
+[001:06.4700] and we hone those intuitions you can be more efficient as well in writing good prompts for
+[001:06.5171] the model as well as choosing good models for your tasks. So I'd like to share with you
+[001:06.5643] some thoughts on how to hone your intuition on what models will work well for your application.
+[001:07.300] Let's illustrate this with an example of using an LLM to follow instructions to remove or to redact
+[001:07.939] PII or personally identifiable information. So get on to remove private sensitive information.
+[001:07.1515] For example, if you are using an LLM to summarize customer calls then maybe one summary is on July
+[001:07.2300] 14th, 23rd, Jessica Alvarez with a social security number and a certain address open
+[001:07.2779] to support ticket and so on. So this piece of text has a lot of sensitive,
+[001:07.3195] personally identifiable information. Now let's say we want to remove all PII from such summaries
+[001:07.3891] because we want to use the data for downstream statistical analysis of what customers are calling
+[001:07.4395] about and to protect customer information we want to strip out that PII before we do that
+[001:07.4803] downstream statistical analysis. So you might prompt an LLM with instructions to identify all
+[001:07.5435] cases of PII in the text below and then return to redacted texts with redacted,
+[001:07.5931] colon and so on. It turns out that the larger frontier models tend to be much better at following
+[001:08.745] instructions whereas the smaller models tend to be pretty good at answering simple factual questions
+[001:08.1305] but are just not as good at following instructions. If you run this prompt on a smaller model,
+[001:08.1817] the open-weight LLM 3.1 model with 8 billion parameters then it may generate an output
+[001:08.2313] like this. It says the identified PII is social security number and address and then it redacts
+[001:08.2850] it as follows and so on. And that actually makes a few errors. It didn't follow the instructions
+[001:08.3353] properly. It showed the list then redacted the text, then returned another list which it wasn't
+[001:08.3938] supposed to and in this list of PII it missed the name and then I think it also didn't redact
+[001:08.4505] part of the address. So details aren't important but it didn't follow these instructions perfectly
+[001:08.4961] and maybe it missed a little bit of PII. In contrast, if you use a more intelligent model
+[001:08.5450] one that's better at following instructions, you may get a better result like this whereas
+[001:08.5873] actually correctly listed all the PII and correctly redacted all of the PII. And so I find that as
+[001:09.626] different LLM providers specialize on different tasks, different models really are better for
+[001:09.1169] different tasks. Some are better at coding, some are better at following instructions,
+[001:09.1546] some are better at certain niche types of facts and if you can hone your intuition for
+[001:09.2065] what models are more or less intelligent and what type of instructions they're more or less able
+[001:09.2561] to follow, then you'll be able to make better decisions as to what models to use. So to share
+[001:09.3042] a couple tips on how to do this, I encourage you to play with different models often. So whenever
+[001:09.3569] there's a new model release, I'll often go try it out and try out different queries on it,
+[001:09.4050] both close weight proprietary models as well as open weight models. And I find that sometimes
+[001:09.4585] having a personal set of evals might also be helpful where there's a set of things you
+[001:09.4985] ask a lot of different models that might help you calibrate how well they do on different types of
+[001:09.5513] tasks. One other thing that I do a lot that I hope will be useful to you is I spend a lot of time
+[001:10.113] reading other people's prompts. So sometimes people will publish their prompts on the internet
+[001:10.681] and I'll often go and read them to understand what best practices in prompting looks like or
+[001:10.1153] I'll often chat to my friends at various companies including some of the frontier
+[001:10.1553] model companies and kind of share my prompts with them, take a look at how they prompt.
+[001:10.1976] And sometimes I'll also go to open source packages written by people I really respect
+[001:10.2488] and download the open source package and dig through that open source package
+[001:10.2905] to find the prompts the authors have written in order to read it in order to hold my intuition
+[001:10.3392] about how to write good prompts. This is one technique that I encourage you to consider
+[001:10.3896] is by reading lots of other people's prompts that will help you get better at writing prompts
+[001:10.4409] yourself and I certainly do this a lot and I encourage you to do so too and this will
+[001:10.4928] hone your intuition about what types of instructions models are good at following and
+[001:10.5392] when to say certain things to different models. In addition to playing with models and
+[001:10.5832] reading other people's prompts if you try out lots of different models in your agentic
+[001:11.232] workflows that also lets you hone your intuition so you see which models were best for which
+[001:11.784] types of tasks and either looking at traces to get it in formal sense or looking at either
+[001:11.1384] component wise or end to end evals can help you assess how well different models are working
+[001:11.1921] for different positive workflow and then you start to hone intuitions about not just performance but
+[001:11.2401] maybe also price and speed trade-offs for the use of different models and one of the reasons I tend
+[001:11.3032] to develop my agentic workflows of AI suite is because it then makes it easy to quickly swap
+[001:11.3528] out and try out different models and this makes me more efficient in terms of trying out and
+[001:11.4017] assessing which models were best for my workflow. So we've talked a lot about how to improve the
+[001:11.4632] performance of different components to hopefully improve the overall performance of your end to end
+[001:11.5272] system. In addition to improving the quality of the output one of the thing you might want to do
+[001:11.5864] in your workflows is to optimize the latency as well as cost. I find that for a lot of teams
+[001:12.464] when you start developing usually the number one thing to worry about is just are the
+[001:12.864] outputs sufficiently high quality but then when the system is working well and you put in the production
+[001:12.1505] then there's often value to make it run faster as well as run at lower cost as well. So in the next
+[001:12.2113] video let's take a look at some ideas for improving cost and latency for agentic workflows. When
+[001:12.2876] building agentic workflows I'll often advise teams to focus on getting high quality outputs
+[001:12.3459] and to optimize cost and latency only later. It's not that cost and latency don't matter but
+[001:12.4076] I think getting the performance or the output quality to be high is usually the hardest part
+[001:12.4700] and then only when it's really working then maybe focus on the other things. One thing that's happened
+[001:12.5219] to me a few times was my team built an agentic workflow and we shipped it to users and then
+[001:12.5731] we're fortunate enough to have so many users use it that the cost actually became a problem
+[001:13.219] and then we had to you know stramble to bring the cost back down but that's a good problem to have.
+[001:13.747] So I tend to worry about cost usually loss not that I ignore it completely but it's just lower
+[001:13.1388] down my list of things to worry about until we have so many users that we really need to bring
+[001:13.1827] the cost down per user and then latency I tend to worry a bit about it but again not as much
+[001:13.2500] as just making sure the output quality is high but when you do get there it will be useful
+[001:13.3019] to have tools to optimize latency and cost. Let's take a look at some ideas on how to do that.
+[001:13.3547] If you want to optimize the latency of an agentic workflow one thing I will often do is then
+[001:13.4227] benchmark or time the workflow. So in this research agent it takes a number of steps
+[001:13.4907] and if I were to time each of the steps maybe um takes seven seconds to generate the search
+[001:13.5467] steps. Web search takes five seconds to six three seconds to six eleven seconds and then writing
+[001:13.5923] the final essay takes 18 seconds on average and it is then by looking at this overall timeline
+[001:14.484] that I can get a sense of which components have the most room for making faster. In this example
+[001:14.1323] there are maybe multiple things you could try if you haven't already taken advantage of
+[001:14.1715] parallelism for some steps like maybe what fetch maybe is worth considering doing some of these
+[001:14.2323] operations in parallel or if you find that some of the element sets are taking too long so if this
+[001:14.2915] first step takes seven seconds this last element set takes 18 seconds I might also consider trying
+[001:14.3451] a smaller maybe slightly less intelligent model to see if it still works well enough for that
+[001:14.3963] or if I can find a faster element provider. The loss of API is online for different own
+[001:14.4476] interfaces and some companies have specialized hardware to allow them to serve certain
+[001:14.4988] owns much faster so sometimes we're trying different on providers to see which ones can
+[001:14.5531] return tokens the fastest but at least doing this type of timing analysis can give you a sense of
+[001:15.115] which components to focus on in terms of reducing latency. In terms of optimizing costs a similar
+[001:15.819] calculation where you calculate the cost of each step would also let you benchmark and decide which
+[001:15.1339] steps to focus on. Many owned providers charge per token based on the input and output length
+[001:15.1876] many API providers charge per API call and the computational steps may have different costs
+[001:15.2500] based on how you pay for server capacity and how much the service costs and so for a process like
+[001:15.3035] this you might decide in this example that the tokens for this own step on average cost
+[001:15.3651] 0.04 cents each web search API maybe costs 1.6 cents tokens cost this much API call costs this
+[001:15.4363] much PDF to text costs this much tokens for the final SA generation costs this much and this
+[001:15.4827] would maybe again give you a sense of are there cheaper components you could use or cheaper owns
+[001:15.5292] you could use to see where the biggest opportunity is for optimizing costs and I found that these
+[001:15.5843] benchmarking exercises can be very clarifying and sometimes they'll clearly tell me that certain
+[001:16.339] components are just not worth worrying about because they're not that material or contributor
+[001:16.843] to either cost or latency so I find that when either cost or latency becomes an issue
+[001:16.1468] by simply measuring the cost and or latency of each step that often gives you a basis
+[001:16.2076] with which to decide which components to focus on optimizing so we're nearly at the end of this
+[001:16.2731] module I know we've covered a lot but thank you for sticking with me let's go on to the final
+[001:16.3163] video of this module to wrap up we've gone through a lot of tips for driving a discipline
+[001:16.3813] efficient process for building agent AI systems another wrap up by sharing with you what it
+[001:16.4430] feels like to be going through this process when I'm building these workflows I feel like
+[001:16.4934] there are two major activities I'm often spending time on one is building so writing software
+[001:16.5469] trying to write code to improve my system and the second which sometimes doesn't feel like
+[001:16.5997] progress but I think it's equally important is analysis to help me decide where to focus
+[001:17.542] my build efforts next and I often go back and forth between building and analyzing including
+[001:17.1118] things like error analysis so for example when building a new agent workflow I'll often start by
+[001:17.1685] quickly building an end-to-end system maybe even a quick and dirty implementation and this lets me
+[001:17.2213] then start to examine the final outputs of the end-to-end system or also read through traces to
+[001:17.2773] get a sense of where it's doing well where it's doing poorly based on even just looking at traces
+[001:17.3269] sometimes this would give me a gut sense of which individual components I might want to improve
+[001:17.3846] and so I might go tune some individual components or keep tuning the overall end-to-end system as my
+[001:17.4453] system starts to mature a little bit more then beyond just manually examining a few outputs and
+[001:17.5013] reading through traces I might start to build evals and have a small data set maybe just 10-20
+[001:17.5557] examples to compute metrics at least on end-to-end performance and this then further helps me have a more
+[001:18.230] refined perspective on how to improve the end-to-end system or how to improve individual
+[001:18.709] components as it matures even further my analysis then becomes maybe even more disciplined we'll start
+[001:18.1293] to do error analysis and look through the components and try to count up how frequently individual
+[001:18.1805] components lead to subpar outputs and this more rigorous analysis then lets me be even more focused
+[001:18.2501] in deciding what components to work on next or inspire ideas for improving the overall end-to-end
+[001:18.2981] system and then eventually when it's even more mature to drive more efficient improvements at
+[001:18.3501] the component level that's when I might also build component level evals and so the workflow of
+[001:18.4085] building an agenda system often goes back and forth it's not a linear process we sometimes
+[001:18.4581] tune the end-to-end system then do some error analysis then improve a component for a bit then
+[001:18.5038] tune the component level evals and I tend to bounce back and forth between these two types
+[001:18.5557] of techniques and what I see less experienced teams often do is spend a lot of time building
+[001:19.181] and probably much less time analyzing with error analysis building evals and so on that would be
+[001:19.726] ideal because this is analysis that helps you really focus where to spend your time building
+[001:19.1301] and just one more tip there are actually quite a few tools out there to hope with monitoring
+[001:19.1821] traces, logging runtime, computing costs and so on and those tools can be helpful as sometimes
+[001:19.2366] use a few of them and quite a few of deep-landized short-course partners offer those tools and
+[001:19.2902] they do work well. I find that for agentic workflows I end up working on. Most agentic workflows are
+[001:19.3486] pretty custom and so I end up building pretty custom evals myself because I want to capture the
+[001:19.4174] things that work incorrectly with my system. So even though I do use some of those tools,
+[001:19.4638] I also end up building a lot of custom evals that are well-fit to my specific application
+[001:19.5214] and the issues I see with it. So thanks for sticking with me this far to the end of the fourth of
+[001:19.5862] five modules. If you're able to implement even a fraction of the ideas from this module,
+[001:20.606] I think you'll be well ahead of the vast majority of developers in terms of your sophistication
+[001:20.1190] at implementing agentic workflows. Hope you found these materials useful and I look forward to
+[001:20.1758] seeing you in the final module. We'll talk about some more advanced design patterns for building
+[001:20.2326] highly autonomous agents. I'll see you in the last module of this course. Welcome to this final
+[001:20.3011] module where you learn about design patterns that let you build highly autonomous agents
+[001:20.3635] where you don't need to hard code in advance the sequence of steps to take
+[001:20.4035] but it can be more flexible and decide for itself what steps it wants to take
+[001:20.4451] to accomplish a task. We'll talk about the planning design pattern and then later in this
+[001:20.4891] module how to build multi-agent systems. Let's dive in. Suppose you run a sunglasses retail store
+[001:20.5571] and have information on what sunglasses are in your inventory stored in a database.
+[001:21.179] You might want a customer service agent to be able to answer questions like,
+[001:21.563] do you have any round sunglasses in stock? They're under $100. This is a fairly complex
+[001:21.1027] query because you have to look through the product descriptions to see what sunglasses are around
+[001:21.1555] then look at what is in stock and finally see what's under $100. In order to tell the customer,
+[001:21.2235] yes we have classic sunglasses. So how do you build an agent to answer a broad range of
+[001:21.2859] customer queries like this and many others? In order to do so we're going to give the LLM
+[001:21.3443] a set of tools to let it get item descriptions such as look up if different glasses are round,
+[001:21.4035] check inventory, maybe process item returns which is not needed for this query but we need it for
+[001:21.4579] other queries, get item price, check pass transactions, process item sale and so on.
+[001:21.5235] In order to let an LLM figure out what's the right sequence of tools to use to respond to
+[001:21.5859] the customer request you might then write a prompt like this. You have access to the following tools
+[001:22.451] and they give you the description of each of the say six tools or even more tools that the LLM has
+[001:22.995] and to then tell it to return a step-by-step plan to carry out the user's request. In this case
+[001:22.1675] to answer this particular query a reasonable plan that an LLM might output might be to first use
+[001:22.2283] get item descriptions to check the different descriptions to find the round sunglasses and
+[001:22.2835] then use check inventory to see if they're in stock and use get item price to see if the
+[001:22.3275] in stock results are less than a hundred dollars. After an LLM outputs this plan with three steps
+[001:22.3963] what we can do is then take the step one text that is this text written here in red and pause
+[001:22.4619] that to an LLM maybe of additional context about what are the tools with your user query
+[001:22.5123] with additional background context and toss an LLM to carry out step one and in this case
+[001:22.5707] hopefully the LLM will choose to call the get item descriptions to get the appropriate descriptions
+[001:23.227] of items and the output of that first step can let it select which are the round sunglasses
+[001:23.891] and that output of step one is then paused together with the step two instructions that
+[001:23.1451] would be these instructions that I have here in blue to an LLM to then execute the second
+[001:23.1867] step of the plan hopefully it will then take the two pairs of round sunglasses we found on the previous
+[001:23.2419] slide and check the inventory and the output of that second step is then used to another LLM call
+[001:23.3139] where you have the output of the second step as well as the instructions of what to do for step
+[001:23.3547] three pause the arm to have it get the item price and finally this output is fed back to
+[001:23.4123] the one last time to generate the final answer for the user in this slide I've simplified a lot
+[001:23.4699] of details a little bit the actual plan typically written by the LLM is more detailed than these simple
+[001:23.5227] one line instructions but the basic workflow is to have an LLM write out multiple set of a plan
+[001:23.5755] and then task it to execute each step of the plan in turn with some appropriate surrounding context
+[001:24.411] about what is the task what are the tools available and so on and the exciting thing
+[001:24.915] about using an LLM to plan this way is that we did not have to decide in advance what is the
+[001:24.1523] sequence in which to call tools in order to answer fairly complex customer requests if a customer were
+[001:24.2243] to make a different request such as I would like to return the gold frame glasses that I had purchased
+[001:24.2923] but not the metal frame ones then you can imagine an LLM similarly being able to come
+[001:24.3483] over different plan to figure out based on what they had purchased previously which
+[001:24.3923] glasses they had bought based on get item descriptions with the gold frame ones they
+[001:24.4307] want to return and then maybe call process item return so with an agent they can plan like this
+[001:24.4851] it can carry out a much wider range of tasks that can require calling many different tools and
+[001:24.5395] many different orders one more example of planning let's take a look at an email assistant
+[001:24.5915] if you want to be the tell your assistant to please reply to that email invitation from
+[001:25.283] bobberwood in new york time attend an archive his email then an email assistance may be given
+[001:25.803] tools like this to search email move an email to leave an email and send an email and you
+[001:25.1267] might write an assistant prompt saying you have access to following tools and again please return
+[001:25.1659] the step by step plan in this case maybe the alarm will say the steps for this are to use search
+[001:25.2179] email to find the email from bob dimension dinner and new york and then generate and send an email
+[001:25.2779] to confirm attendance and then lastly move that email to the archive folder given this plan
+[001:25.3259] which looks reasonable one you would then again task an alarm step by step to carry out this
+[001:25.3803] plan so the text from the first step shown here in red will be fed to the alarm with additional
+[001:25.4363] background context and hopefully you trigger search email then the output of that can be given to
+[001:25.4963] an element gain with the step two instructions to send a appropriate response and then finally
+[001:25.5587] assuming the email was sent successfully you can take that output and have the elm execute
+[001:26.11] the third step of moving the email from bob into the archive folder the planning design pattern
+[001:26.643] is already used successfully in many highly agented coding systems where if you ask it to
+[001:26.1251] write a piece of software to build some fairly complex application it might actually come to the
+[001:26.1763] plan to build this component build this component build this component to almost form a checklist
+[001:26.2251] and then do those steps one at a time to build decently complex piece of software for many
+[001:26.2859] other applications the use of planning is still maybe more experimental is not in very widespread
+[001:26.3475] use and one of the challenges of planning is it makes the system sometimes a little bit harder to
+[001:26.4051] control because you as a developer you don't really know at runtime what plan it will come up with
+[001:26.4611] and so I think um outside highly agented coding systems where it actually works really well
+[001:26.5179] adoption of planning is still growing in other sectors but this is exciting technology and I
+[001:26.5707] think it will keep getting better and we'll see it in more and more applications the cool thing
+[001:27.203] about building agents that can plan for themselves is you don't need to hard code in advance the exact
+[001:27.683] sequence of steps and elm may take to carry out a complex task now I know that in this video I've
+[001:27.1339] gone over the planning process at a fairly high level with it I'll put in a list of steps and
+[001:27.1803] then tasking on an elm to carry out the steps of the plan one step at a time but how does this
+[001:27.2435] actually work in the next video we'll take a deeper dive to look further into the guts of
+[001:27.3027] what these plans actually look like and how the strings together to have an elm plan and execute
+[001:27.3563] the plan for you let's take a look at that in the next video in this video we'll look in detail at
+[001:27.4164] how to prompt an elm to generate plan and then how to read interpret and execute that plan let's dive
+[001:27.4788] in this is a plan that you saw in the previous video for the customer service agents and I
+[001:27.5372] have presented this plan at a high level using simple text descriptions let's take a look at how
+[001:27.5916] you can get an elm to write very clear plans that go a little bit beyond these simple high level
+[001:28.532] text descriptions it turns out that many developers will ask an elm to format the plan it once executed
+[001:28.1324] in json format because this allows downstream code to parse what exactly are the steps of the plan
+[001:28.1924] in a relatively clear and unambiguous ways and although the leading elms are pretty good at
+[001:28.2444] generating json outputs at this point so the system prompt might say something like this
+[001:28.2924] you have access to following tools this one of tools and then create a step-by-step plan in json
+[001:28.3364] format and you might describe the json format in enough detail with a go of getting it to
+[001:28.3900] output a plan like that shown here on the right so in this json output it creates a list where
+[001:28.4564] the first list item has clear keys and values that say the step one of the plan has following
+[001:28.5292] description and it should use the following tool with the following arguments passed to that tool
+[001:28.5812] then after that step two of the plan is to carry out this task and then use this tool and so on
+[001:29.380] so this json format as opposed to writing the plan in English allows downstream code to
+[001:29.948] more clearly puzzle exactly what are the steps of the plan so that it can be reliably executed
+[001:29.1572] one step at a time instead of json I also see some developers use xml where you can
+[001:29.2252] use xml delimitals or use xml tags to clearly specify what are the steps of the plan and what
+[001:29.2868] step number it is some developers I feel like fewer developers will use markdown which is
+[001:29.3460] just sometimes slightly more ambiguous in terms of how we pause it and I think plain text is maybe
+[001:29.3956] the least reliable of these options but I think either json which I'm showing here or xml would
+[001:29.4468] be good options for how to ask the elm to format a plan unambiguously so that's it
+[001:29.5116] by opening plans in json you can then pause it and have downstream workflows execute different
+[001:29.5772] steps of the plan more systematically now in terms of getting elms to plan it turns out there's one
+[001:30.446] other really neat idea that lets an elm output very complex plans and get them executed reliably
+[001:30.1110] and that's allow them write code and to have code express the plan let's take a look at this
+[001:30.1670] in the next video we've talked a lot about how to build a single agent to complete tonsilu
+[001:30.2356] in a multi-agent or multi-agent workflow we instead have a collection of multiple agents
+[001:30.2884] collaborate to do things for you when some people hear for the first time about multi-agent systems
+[001:30.3452] they wonder why do I need multiple agents it's just the same elm that i'm prompting over and over
+[001:30.3988] or just one computer why do I need multiple agents I find that one useful analogy is
+[001:30.4704] even though I may do things on a single computer we do decompose work in a single computer into
+[001:30.5328] maybe multiple processes or multiple threads and as a developer thinking even though it's
+[001:30.5864] well one cpu on a computer say think about how to take work and decompose it into
+[001:31.440] multiple processes and multiple computer programs to run that makes it easier for me as a developer
+[001:31.1016] to write code and in a similar way to if you have a complex task to carry out sometimes instead of
+[001:31.1800] thinking about how to hire one person to do it for you you might think about hiring a team of a few
+[001:31.2352] people to do different pieces of the task for you and so in practice I found that for many
+[001:31.2928] developers of agentic systems having this mental framework of not asking what's the one person I
+[001:31.3504] might hire to do something but instead would it make sense to hire people with three or four
+[001:31.3992] different roles to do this overall task for me that helps give another way to take a complex
+[001:31.4608] thing and decompose it into subtasks and to build for those individual subtasks one of the time
+[001:31.5176] let's take a look at some examples of how this works take the task of creating marketing assets say
+[001:31.5760] you want to market sunglasses can you come up with a marketing brochure for that you might need
+[001:32.304] a researcher on your team to look at trends on sunglasses and what competitors are offering
+[001:32.792] you might also have a graphic designer on your team to render charts or nice looking graphics
+[001:32.1360] your sunglasses and then also a writer to take the research take the graphic assets and put all
+[001:32.1896] together into a nice looking brochure or to write a research article you might want a researcher
+[001:32.2408] to do online research a statistician to calculate statistics a lead writer and then an editor
+[001:32.2920] to cover the polish report or to prepare legal case rule law firms will often have associates
+[001:32.3464] paralegals maybe an investigator and we
+[001:32.3760] Naturally, because of the way human teams do work,
+[001:32.4136] can think of different ways that complex tasks
+[001:32.4520] can be broken down into different individuals
+[001:32.4848] with different roles.
+[001:32.5024] So these are examples of when a complex task,
+[001:32.5396] we're already naturally decomposed into subtasks
+[001:32.5688] that different people with different skills can carry out.
+[001:33.32] Take the example of creating marketing assets.
+[001:33.332] Looking to detail into what a researcher,
+[001:33.556] a graphic designer and writer might do,
+[001:33.844] a researcher might have the task of analyzing market trends
+[001:33.1252] and researching competitors.
+[001:33.1432] And when designing the researcher agents,
+[001:33.1752] one question to keep in mind is,
+[001:33.1960] what are the tools that the researcher may need
+[001:33.2248] in order to come up with a research report
+[001:33.2480] on market trends and what competitors are doing?
+[001:33.2656] So one natural tool
+[001:33.2864] that a agent researcher might need to use would be web search.
+[001:33.3268] Just as a human researcher
+[001:33.3420] asked to do these tasks might need to search online
+[001:33.3684] in order to come up with their report.
+[001:33.3948] Or for a graphic designer agents,
+[001:33.4220] they might be tasked with creating visualizations in artwork.
+[001:33.4536] And so what are the tools
+[001:33.4748] that a agent software graphic designer might need?
+[001:33.5068] Well, they may need an image generation
+[001:33.5284] and manipulation APIs,
+[001:33.5468] or maybe similar to what you saw
+[001:33.5696] with the coffee machine example,
+[001:33.5936] maybe it needs code execution to generate charts.
+[001:34.260] In the last, the writer has transformed the research
+[001:34.536] into report text and marketing copy.
+[001:34.760] And in this case, they don't need any tools
+[001:34.1000] other than what an album can already do to generate text.
+[001:34.1372] In this, in the next video,
+[001:34.1548] I'm going to use these purple boxes to denote an agent.
+[001:34.1964] And the way you build individual agents
+[001:34.2136] is by prompting an LOM to play the role
+[001:34.2456] of a researcher or a graphic designer or writer,
+[001:34.2740] depending on which agent it is part of.
+[001:34.3012] So for example, for the researcher agents,
+[001:34.3216] you might prompt it to say,
+[001:34.3392] you are a research agent,
+[001:34.3564] expedite analyzing market trends and competitors,
+[001:34.3876] carry out online research to analyze market trends
+[001:34.4216] for the sunglasses product
+[001:34.4348] and give a summary as well of what competitors are doing.
+[001:34.4560] So that would allow you to build a researcher agent.
+[001:34.4916] And similarly, by prompting an LOM
+[001:34.5164] to act as a graphic designer with your proper tools
+[001:34.5464] and to act as a writer,
+[001:34.5648] that's how you can build a graphic designer
+[001:34.5944] as well as a writer agent.
+[001:35.188] Having built these three agents,
+[001:35.464] one way to have them work together
+[001:35.688] to generate your final report would be to use
+[001:35.964] a simple linear audit workflow
+[001:35.1308] or a linear plan in this case.
+[001:35.1480] So if you want to create a summer marketing campaign
+[001:35.1788] for sunglasses, you might give that prompt
+[001:35.2016] to the research agents,
+[001:35.2152] the research agent then writes a report
+[001:35.2392] that says share the current sunglasses trends
+[001:35.2580] and competitive offerings.
+[001:35.2712] This research report can then be fed
+[001:35.2904] to the graphic designer
+[001:35.3036] that looks at the data the research has found
+[001:35.3312] and creates a few data visualizations
+[001:35.3500] and artwork options.
+[001:35.3628] All of these assets can then be passed
+[001:35.3848] to the writer that then takes the research
+[001:35.4172] and the graphic output
+[001:35.4324] and writes the final marketing brochure.
+[001:35.4624] The advantage of building a multi-agent workflow
+[001:35.4888] in this case is when designing a researcher
+[001:35.5192] or a graphic designer or a writer,
+[001:35.5372] you can focus on one thing at a time.
+[001:35.5564] So I can spend some time building
+[001:35.5744] maybe the best graphic designer agents I can
+[001:36.04] while maybe my collaborators
+[001:36.184] are building research agents and writer agents.
+[001:36.408] And then in the end, we string it all together
+[001:36.616] to come up with this multi-agent system.
+[001:36.900] And in some cases, I'm seeing developers
+[001:36.1220] start to reuse some agents as well.
+[001:36.1496] So having built a graphic designer
+[001:36.1720] for marketing brochures,
+[001:36.1864] maybe I'll think about
+[001:36.1968] if I can build a more general graphic designer,
+[001:36.2212] they can help me write marketing brochures
+[001:36.2384] as well as social media posts
+[001:36.2604] as well as help me illustrate online web pages.
+[001:36.2912] So by coming up with one of the agents
+[001:36.3272] you might hire to do a task,
+[001:36.3468] and this will sometimes correspond
+[001:36.3640] to who are the types of human employees
+[001:36.3920] you might hire to do a task,
+[001:36.4136] you can come up with a workflow like this
+[001:36.4444] with maybe even building agents
+[001:36.4632] that you could choose to reuse
+[001:36.4796] in other applications as well.
+[001:36.4948] Now, what you see here is a linear plan
+[001:36.5240] where one agent, the researcher does his work,
+[001:36.5512] then the graphic designer and then the writer.
+[001:36.5744] With agents, you can also,
+[001:36.5948] as an alternative to linear plan,
+[001:37.148] you can also have agents interactive each other
+[001:37.440] in more complex ways.
+[001:37.592] Let me illustrate with an example of planning
+[001:37.840] using multiple agents.
+[001:37.1040] So previously, you saw how we may give an alarm
+[001:37.1304] a set of tools that we can call
+[001:37.1516] to carry out different tasks.
+[001:37.1660] In what I wanna show you,
+[001:37.1828] we will instead give an alarm the option
+[001:37.2104] to call on different agents
+[001:37.2292] to ask the different agents
+[001:37.2444] to help complete different tasks.
+[001:37.2640] So in detail, you might write a prompt
+[001:37.2856] like you're a modeling manager,
+[001:37.2988] have the following team of agents to work with
+[001:37.3180] and then give a description of the agents.
+[001:37.3360] And this is very much similar
+[001:37.3500] to what we're doing with planning
+[001:37.3668] and using tools, except the tools,
+[001:37.3864] the green boxes are replaced with agents,
+[001:37.4148] these purple boxes that the earn can call on.
+[001:37.4372] And then we'll ask it to return the set by set plan
+[001:37.4568] to carry out the user's request.
+[001:37.4704] And in this case, the earn may ask the researcher
+[001:37.5052] to research current sunglasses trends
+[001:37.5248] and report back.
+[001:37.5336] Then they'll ask the graphic designer
+[001:37.5500] to create the images and then report back.
+[001:37.5676] Then ask the writer to create a report
+[001:37.5820] and then maybe the alarm will choose to review
+[001:38.20] or reflect on and improve the report one final time.
+[001:38.432] In executing this plan,
+[001:38.644] you would then take the set one text
+[001:38.800] of the researcher, carry out research,
+[001:38.1096] then pass it to the graphic designer,
+[001:38.1280] pass it to the writer
+[001:38.1416] and then maybe do one final reflection step
+[001:38.1700] and then you'd be done.
+[001:38.1824] One interesting view of this workflow is
+[001:38.2068] as if you have these three agents up here
+[001:38.2364] but this one on the left is actually like a fourth agent.
+[001:38.2768] There's a marketing manager
+[001:38.2920] that is a manager of a marketing team
+[001:38.3168] that is setting direction and then delegating tasks
+[001:38.3412] to the researcher, the graphic designer
+[001:38.3580] and the writer agents.
+[001:38.3688] So this becomes actually a collection of four agents
+[001:38.3948] for a marketing manager agent,
+[001:38.4092] coordinating the work of the researcher,
+[001:38.4288] the graphic designer and the writer.
+[001:38.4552] In this video, you saw two communication patterns.
+[001:38.4888] One was a linear one
+[001:38.5028] where your agents took actions one at a time
+[001:38.5312] until you got to the end
+[001:38.5460] and the second had a marketing manager
+[001:38.5668] coordinating the activity of a few other agents.
+[001:39.08] It turns out that one of the key design decisions
+[001:39.316] you may end up having to make
+[001:39.452] when building multi-agentic systems
+[001:39.652] is what is the communication pattern
+[001:39.860] between your different agents?
+[001:39.1056] This is an area of hard research
+[001:39.1208] and there are multiple patterns emerging
+[001:39.1448] but in the next video,
+[001:39.1552] I wanna show you what are some
+[001:39.1660] of the most common communication patterns
+[001:39.1880] for getting your agents to work with each other.
+[001:39.2160] Let's go see that in the next video.
+[001:39.2467] When you have a team of people working together,
+[001:39.2815] the patterns by which they communicate
+[001:39.3043] can be quite complex
+[001:39.3171] and in fact, designing an organizational chart
+[001:39.3483] is actually pretty complex
+[001:39.3619] to try to figure out what's the best way
+[001:39.3767] for people to communicate to collaborate.
+[001:39.4075] It turns out designing communication patterns
+[001:39.4315] for multi-agent systems is also quite complex
+[001:39.4675] but let me show you some of the most common
+[001:39.4851] design patterns that I see used by different teams today.
+[001:39.5151] In a marketing team with a linear plan
+[001:39.5347] where first a researcher worked
+[001:39.5547] and a graphic designer then a writer,
+[001:39.5743] the communication pattern was linear.
+[001:39.5987] The researcher would communicate with a graphic designer
+[001:40.235] and in both the research and the graphic designer
+[001:40.427] they possibly opposed the writer
+[001:40.627] and so it was a very linear communication pattern.
+[001:40.903] This is one of the two most common communication plans
+[001:40.1351] that I see being used today.
+[001:40.1487] The second of the two most common communication plans
+[001:40.1831] would be similar to what you saw in this example
+[001:40.2211] with planning using multiple agents
+[001:40.2435] where there is a manager
+[001:40.2663] that communicates with a number of team members
+[001:40.3035] and coordinates their work.
+[001:40.3163] So in this example,
+[001:40.3247] the marketing manager decides to call on the researcher
+[001:40.3535] to do some work
+[001:40.3619] then if you think of the marketing manager
+[001:40.3823] as getting the report back
+[001:40.3991] and then sending it to the graphic designer
+[001:40.4167] getting the report back and sending it to the writer
+[001:40.4379] this would be a hierarchical communication pattern.
+[001:40.4787] If you're actually implementing a hierarchical communication pattern
+[001:40.5063] it'll probably be simpler to have the researcher
+[001:40.5279] pass the report back to the marketing manager
+[001:40.5495] rather than to the researcher
+[001:40.5631] pass the results directly to the graphic designer
+[001:40.5863] and to the writer.
+[001:40.5959] But so this type of hierarchy
+[001:41.167] is also a pretty common way
+[001:41.351] to plan the communication patterns.
+[001:41.527] We have one manager coordinating the work
+[001:41.755] of a number of other agents.
+[001:41.963] And just to share with you some more advanced
+[001:41.1255] and less frequently used
+[001:41.1419] but nonetheless sometimes used in practice
+[001:41.1615] communication patterns
+[001:41.1723] one would be a deeper hierarchy
+[001:41.1947] where same as before
+[001:41.2079] if you have a marketing manager
+[001:41.2219] send toss a researcher, graphic designer, writer
+[001:41.2471] but may the researcher has themselves
+[001:41.2715] two other agents that they call on
+[001:41.2911] such as a web researcher and a fact checker
+[001:41.3135] maybe the graphic designer just works by themselves
+[001:41.3403] whereas the writer has an initial style writer
+[001:41.3703] and a citation checker.
+[001:41.3863] So this would be a hierarchical organization of agents
+[001:41.4275] in which some agents might themselves
+[001:41.4495] call other sub agents
+[001:41.4651] and also see this using some applications
+[001:41.4923] but this is much more complex
+[001:41.5103] than a one level hierarchy
+[001:41.5263] so useless often today.
+[001:41.5491] And then one final pattern
+[001:41.5619] that is quite challenging to execute
+[001:41.5891] but I see a few experimental projects use it
+[001:42.255] is the all to all communication pattern.
+[001:42.483] So in this pattern
+[001:42.615] anyone's allowed to talk to anyone else at any time
+[001:42.895] and the way you implement this
+[001:42.1043] is you prompt all four of your agents
+[001:42.1339] in this case to tell them
+[001:42.1499] that there are three other agents
+[001:42.1723] it could decide to call on
+[001:42.1875] and whenever one of the agents decides
+[001:42.2055] to send a message to another agent
+[001:42.2223] that message gets added to the receiver agents context
+[001:42.2711] and then a receiver agent can think for a while
+[001:42.2951] and decide when to get back to that first agent
+[001:42.3207] and so if you all collaborate in a crowd
+[001:42.3435] and talk to each other for a while
+[001:42.3627] until say each of them declare
+[001:42.3855] that it is done with this toss
+[001:42.4007] and then it starts talking
+[001:42.4119] and maybe when everyone thinks it's done
+[001:42.4323] or maybe when the writer concludes it's good enough
+[001:42.4535] that's when you generate the final output.
+[001:42.4751] In practice I find the results
+[001:42.4879] of all to all communication patterns
+[001:42.5075] a bit hard to predict
+[001:42.5243] so some applications don't need high control
+[001:42.5519] you can run it and see what you get
+[001:42.5707] if the marketing brochure isn't good
+[001:42.5863] maybe that's okay you just run it again
+[001:43.63] and see if you get a different result
+[001:43.187] but I think for applications
+[001:43.363] where you're willing to tolerate
+[001:43.531] a little bit of chaos and unpredictability
+[001:43.751] I do see some developers using this communication pattern.
+[001:43.1083] So that I hope conveys
+[001:43.1279] some of the richness of multi-agentic systems.
+[001:43.1699] Today there are quite a lot of software frameworks as well
+[001:43.1967] to support easily building multi-agent systems
+[001:43.2299] and they also make implementing
+[001:43.2503] some of these communication patterns relatively easy
+[001:43.2771] so maybe if you use your own multi-agent system
+[001:43.3115] you'll find some of these frameworks hopeful
+[001:43.3331] for exploring these different communication patterns as well
+[001:43.3698] and so that now brings us to the final video
+[001:43.4198] of this module and of this course.
+[001:43.4530] Let's go on to the final video to wrap up.
+[001:43.4926] Welcome to the final video of this course
+[001:43.5166] it feels like we've been through a lot together
+[001:43.5410] this year and we've gone through a lot of topics
+[001:43.5670] in agentic AI.
+[001:43.5830] Let's take a look.
+[001:43.5958] In the first module we talked about
+[001:44.166] what are the applications you can build with agentic AI
+[001:44.462] that just were not possible before
+[001:44.698] and we started then to look at key design patterns
+[001:44.1162] including the reflection design pattern
+[001:44.1382] which is a simple way to sometimes give your application
+[001:44.1682] a nice performance boost
+[001:44.1830] and then tool user function calling
+[001:44.2054] which expands what your own application can do
+[001:44.2358] with code execution being one important case of that
+[001:44.2674] and then we spent a lot of time
+[001:44.2794] talking about evaluations as well as error analysis
+[001:44.3130] and how to drive a disciplined process of building
+[001:44.3498] as well as analyzing to be efficient
+[001:44.3734] and how you keep on improving the performance
+[001:44.3986] of your agentic AI system.
+[001:44.4134] This fourth module is some of the material
+[001:44.4378] that I think you will find most useful
+[001:44.4610] as you keep building agentic AI systems
+[001:44.4854] I hope for a long time
+[001:44.5022] and then in this module
+[001:44.5198] we talked about planning and multi-agent systems
+[001:44.5454] that can let you build much more powerful
+[001:44.5706] although sometimes harder to control
+[001:44.5942] and harder to predict an advanced types of systems.
+[001:45.238] So with the skills you learned from this course
+[001:45.482] I think you now know how to build
+[001:45.646] a lot of cool, exciting agentic AI applications
+[001:45.1062] when my team or I see other teams as well
+[001:45.1294] interview people for jobs
+[001:45.1458] I find interviews often try to assess
+[001:45.1750] whether or not candidates have pretty much
+[001:45.1970] the skills you are learning about in this course
+[001:45.2266] and so I hope that this course will also open up
+[001:45.2522] new professional opportunities for you
+[001:45.2698] and you should be able to do more.
+[001:45.2973] Whether you're doing these things for fun
+[001:45.3153] or for professional practical settings
+[001:45.3433] I think you enjoy this new set of things
+[001:45.3741] you can now build.
+[001:45.3937] So just to wrap up
+[001:45.4129] I want to thank you again for spending all this time with me
+[001:45.4449] and I hope you will take these skills
+[001:45.4693] use them responsibly
+[001:45.4825] and just go build closer.

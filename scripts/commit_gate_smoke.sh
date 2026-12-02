@@ -201,6 +201,7 @@ section "trace_link.py 必须在该注入时注入 Ref-trace，该安静时安�
 # ---------------------------------------------------------------------------
 HO_OUT="$(python3 - "$SCRIPTS" "$TMP" <<'PYEOF' 2>&1
 import sys, os, subprocess, pathlib
+from datetime import date
 sys.path.insert(0, sys.argv[1])
 tmp = pathlib.Path(sys.argv[2])
 ORIG = os.getcwd()
@@ -227,15 +228,17 @@ def three_state(name, fn, expect):
 def lines(n):
     return "# HANDOFF\n" + "".join(f"line {i}\n" for i in range(n))
 
-VALID_LOOPS = """# HANDOFF
+# touched 用当天日期:门禁会对 >14d 的条目发 staleness 警告,写死日期会随日历腐烂
+RECENT = date.today().isoformat()
+VALID_LOOPS = f"""# HANDOFF
 
 ## Open Loops — Active
 
-- **收口 trace-eval 管线** — owner: 用户 · blocker: 无 · next: 跑 eval_gate · touched: 2026-10-22
+- **收口 trace-eval 管线** — owner: 用户 · blocker: 无 · next: 跑 eval_gate · touched: {RECENT}
 
 ## Open Loops — Blocked / Waiting
 
-- **等 schema 改动批准** — waiting-on: 用户在权限提示里点确认 · eta: 明天 · touched: 2026-10-22
+- **等 schema 改动批准** — waiting-on: 用户在权限提示里点确认 · eta: 明天 · touched: {RECENT}
 """
 
 r = mkrepo("ho")
@@ -263,7 +266,7 @@ stage(r, VALID_LOOPS)
 three_state("loops-valid-schema", ols.check_openloops_schema, "silent")
 
 # 抽掉 Active slot 的 touched 字段 → 必须拦
-broken = VALID_LOOPS.replace(" · touched: 2026-10-22\n", "\n", 1)
+broken = VALID_LOOPS.replace(f" · touched: {RECENT}\n", "\n", 1)
 stage(r, broken); three_state("loops-block-missing-touched", ols.check_openloops_schema, "block")
 
 # 完全没有 Open Loops 段 → 按设计静默（check_openloops_schema:257）
