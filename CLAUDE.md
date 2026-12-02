@@ -127,6 +127,7 @@ memory-prompt → eval-gate → Ref-trace 注入 → DID/VC trailer），
 | Domain docs | `docs/agents/domain.md` |
 | GitNexus | See `.claude/skills/gitnexus/*/` |
 | 下载策略端到端 | `.claude/skills/download-agent-loop/SKILL.md` |
+| 开发流程手册 | [`docs/notes/claude-code-playbook-2026-12-03.md`](docs/notes/claude-code-playbook-2026-12-03.md)（三条 AI 课程提炼的可执行清单：计划三列 / 上下文优先 / 归因到层 / 改规则要跑分 / 并行与多 agent 协议） |
 
 # DNA（分档派 + 消灭派，2026-09-13 采纳）
 
