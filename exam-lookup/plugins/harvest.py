@@ -528,6 +528,21 @@ def selftest():
     # 幂等：同题同答案 → 同 id（重复收编不会造出两条）
     assert build_entry(q, "B")["id"] == e["id"]
 
+    # 题库里不许有半截题：PDF 切题时把 "0.5" 当成题号 "0." 切开，前半句就丢了
+    # （真踩过：docs-bigdata-ai.json 的 YB-S0-00 变成「5，则预测为正类……」）
+    frag = []
+    for bp in sorted(glob.glob(os.path.join(ROOT, "banks", "*.json"))):
+        try:
+            with open(bp, encoding="utf-8") as f:
+                bd = json.load(f)
+        except Exception:
+            continue
+        for bq in bd.get("questions", []):
+            bt = (bq.get("question") or "").strip()
+            if re.match(r"^\d{1,2}\s*[、,，.．]\s*\S", bt):
+                frag.append("%s/%s: %s" % (os.path.basename(bp), bq.get("id"), bt[:26]))
+    assert not frag, "题库里出现了半截题（开头像题号，多半是切题把小数当题号切开了）：%s" % frag[:3]
+
     # 前缀查重：老记录只存了题干前 ~40 字，靠前缀也得认出题库里已有
     got = _prefix_bank_hit("杆上作业，随身携带工具的总重量不得超过多少K")
     assert got is not None, "截断题干应能按前缀认出题库里的原题"
