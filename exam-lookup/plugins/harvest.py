@@ -353,6 +353,27 @@ def commit(h, key, when=None, question=None):
     os.replace(tmp, BANK)
 
     steps = {}
+
+    def _rollback(reason):
+        """把这次写入撤干净：文件**原子**还原 + questions 表重新对齐（去掉多出来的行）。
+
+        之前这里用 open(BANK,"w")+write 回滚 —— 写到一半崩就留半个 json，
+        之后每次导入都在 kb_db.validate_bank 抛 JSONDecodeError，收编路径直接堵死。
+        """
+        data["questions"] = [x for x in data["questions"] if x.get("id") != q["id"]]
+        tmp = BANK + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, BANK)
+        try:
+            import kb_db
+            db = kb_db.connect()
+            kb_db.import_bank(db, BANK, prune=True)   # 把表里多出来的那行也清掉
+            db.close()
+        except Exception:
+            pass
+        raise ValueError("入库失败（已回滚）：%s" % reason)
+
     try:                                          # 1) 格式契约
         import kb_db
         bad = kb_db.validate_bank(BANK)
@@ -360,10 +381,7 @@ def commit(h, key, when=None, question=None):
             raise ValueError("；".join(bad[:3]))
         steps["validate"] = "ok"
     except Exception as e:
-        data["questions"] = [x for x in data["questions"] if x.get("id") != q["id"]]
-        with open(BANK, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=1)
-        raise ValueError("题库校验没过，已回滚这次写入：%s" % e)
+        _rollback("题库校验没过：%s" % e)
 
     try:                                          # 2) questions 表
         import kb_db
@@ -372,21 +390,26 @@ def commit(h, key, when=None, question=None):
         db.close()
         steps["questions"] = "新 %d 改 %d 未变 %d" % (ins, upd, same)
     except Exception as e:
-        steps["questions"] = "失败：%s" % e
+        _rollback("questions 表写入失败：%s" % e)
 
     try:                                          # 3) 查题索引
         import solve
         solve.build()
         steps["qb"] = "已重建"
     except Exception as e:
-        steps["qb"] = "失败：%s" % e
+        _rollback("查题索引重建失败：%s" % e)
 
     try:                                          # 4) 刷题端网页
         import sync_banks
         sync_banks.sync()
         steps["web"] = "已同步"
     except Exception as e:
+        # 题已经进库/进表/进索引了，但刷题端没同步 ⇒ 这题**不算收编完成**：
+        # 不写 done（列表里还会留着它，能重试），并把失败如实报出去，别再"ok:True"糊过去。
         steps["web"] = "失败：%s" % e
+        return {"ok": False, "error": "题已入库，但刷题端没同步：%s（跑 python3 sync_banks.py 补）" % e,
+                "id": q["id"], "total": len(data["questions"]), "steps": steps,
+                "question": q["question"], "answer": "".join(q["answerKeys"])}
 
     st = _state()
     st["done"][h] = {"id": q["id"], "when": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -487,6 +510,8 @@ PLUGIN = {"name": "harvest", "desc": "联网收编：人工确认后把题写进
 
 
 def selftest():
+    """红绿：切选项 / 拒收无选项题 / 拒收答案不在选项里 / 条目符合 schema / 幂等 / 前缀查重 / 失败回滚。"""
+    global BANK, PENDING, STATE
     """红绿：切选项 / 拒收无选项题 / 拒收答案不在选项里 / 条目符合 schema / 幂等。"""
     q = "2、杆上作业，随身携带工具的总重量不得超过多少 KG？\nA. 10kg\nB. 15kg\nC. 20kg\nD. 25kg"
     stem, opts = parse_options(q)
@@ -555,7 +580,42 @@ def selftest():
         raise AssertionError("题库里已有的题不该重复收编")
     except ValueError:
         pass
-    print("  harvest 自检：切选项 / 拒无选项 / 拒错答案 / 判断题型 / 幂等 id / 前缀查重 / 拒重复收编 全过")
+    # commit 的失败路径：半失败必须回滚 + 不写 done（之前 3/4 步失败仍返回 ok:True）
+    import tempfile
+    import shutil as _sh
+    tmp = tempfile.mkdtemp(prefix="harvest_commit_")
+    old_bank, old_pending, old_state = BANK, PENDING, STATE
+    try:
+        BANK = os.path.join(tmp, "web-learned.json")
+        PENDING = os.path.join(tmp, "pending.jsonl")
+        STATE = os.path.join(tmp, "state.json")
+        rec = {"question": "有限空间作业前必须通风多长时间？\nA. 20分钟\nB. 30分钟\nC. 40分钟\nD. 60分钟",
+               "ts": "2026-12-03 00:00:00", "candidates": [], "evidence": []}
+        with open(PENDING, "w", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        hh = qhash(rec["question"])
+        import solve as _solve
+        old_build = _solve.build
+        def _boom():
+            raise RuntimeError("索引故意炸")
+        _solve.build = _boom
+        try:
+            try:
+                commit(hh, "B")
+                raise AssertionError("索引失败时 commit 应该抛错，而不是当成功")
+            except ValueError:
+                pass
+        finally:
+            _solve.build = old_build
+        st = _state()
+        assert hh not in st["done"], "失败时不该把这条标成 done"
+        assert not os.path.exists(BANK) or not json.load(open(BANK, encoding="utf-8")).get("questions"), \
+            "失败时题库文件应回滚干净"
+    finally:
+        BANK, PENDING, STATE = old_bank, old_pending, old_state
+        _sh.rmtree(tmp, ignore_errors=True)
+
+    print("  harvest 自检：切选项 / 拒无选项 / 拒错答案 / 判断题型 / 幂等 id / 前缀查重 / 拒重复收编 / 失败回滚不写 done 全过")
 
 
 PLUGIN["selftest"] = selftest

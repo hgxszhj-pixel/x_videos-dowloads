@@ -107,12 +107,16 @@ def build():
                 r = json.loads(line)
             except Exception:
                 continue
+            # 只有人工确认过的补录题才进查题索引：ingest 才是闸门，
+            # 自动搜到的候选（没 confirmed）进索引就是"没答案也比错答案好"的反面
+            if not r.get("confirmed"):
+                continue
             c.execute("INSERT OR REPLACE INTO q VALUES (?,?,?,?,?,?,?,?,?,?,?)", (
                 r["id"], None, r.get("type", "unknown"), r["question"], norm(r["question"]),
                 norm(stem_of(r["question"])),
                 r["answer"], r.get("answerText", ""),
-                "[自动补录 %s 来源:%s 票数:%s]" % (r.get("ts", ""), r.get("src", ""), r.get("votes", "")),
-                "learned.jsonl", "自动收录"))
+                "[人工补录 %s 来源:%s 票数:%s]" % (r.get("ts", ""), r.get("src", ""), r.get("votes", "")),
+                "learned.jsonl", "人工补录"))
             n += 1
     real = c.execute("SELECT COUNT(*) FROM q").fetchone()[0]
     c.commit(); c.close()
@@ -395,13 +399,38 @@ def vote(sn, is_judge=False, require_engines=2):
     return a, v, samples, engines[a]
 
 
+def _learned_ids():
+    """learned.jsonl 里已有的 id 集合（ingest 去重用）。
+
+    为什么补它：ingest() 一直在调 _learned_ids()，但**全仓没有这个定义** ⇒
+    `solve.py ingest "<题>|<答>"`（文档里写的「入库的唯一闸门」）一调用就 NameError，
+    人工补录这条路整个是死的。
+    """
+    ids = set()
+    if not os.path.exists(LEARNED):
+        return ids
+    for line in open(LEARNED, encoding="utf-8"):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            r = json.loads(line)
+        except Exception:
+            continue
+        if r.get("id"):
+            ids.add(str(r["id"]))
+    return ids
+
+
 def ingest(question, answer, answer_text="", src="", votes=0, qtype="unknown"):
     # id 必须能跨进程复现：Python 的 hash() 每进程随机加盐，同题两次录入会得到不同 id，
     # 于是 merge/build 的去重全失效（实测两次进程给出 284071136938 / 755604882297）。
     rec = {"id": "auto-" + hashlib.sha1(norm(question).encode("utf-8")).hexdigest()[:12],
            "question": question, "answer": answer, "answerText": answer_text,
            "type": qtype, "src": src, "votes": votes,
-           "ts": time.strftime("%Y-%m-%d %H:%M:%S")}
+           "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+           # 只有走 ingest（人工闸门）写进来的才算确认过；build/merge 只认这一条
+           "confirmed": True, "confirmedAt": time.strftime("%Y-%m-%d %H:%M:%S")}
     if rec["id"] in _learned_ids():          # 同一个题面重复补录没意义，只留第一份
         rec["duplicate"] = True
         return rec
@@ -545,6 +574,39 @@ def ask(question, do_web=True, auto_learn=False, verbose=True):
         print("  只有 1 票，不足以自动入库 -> 进待办队列")
     return dict(extra, answer=ans, source="web-only", confidence=conf)
 
+def selftest_learned():
+    """红绿：ingest 去重 / confirmed 标记 / 未确认题不进查题索引 —— 全程临时文件，不碰真库。"""
+    import tempfile
+    global LEARNED, DB
+    old_learned, old_db = LEARNED, DB
+    tmp = tempfile.mkdtemp(prefix="solve_learned_")
+    LEARNED = os.path.join(tmp, "learned.jsonl")
+    DB = os.path.join(tmp, "qb.sqlite3")
+    try:
+        q = "有限空间作业前必须通风多长时间？"
+        r1 = ingest(q, "D", answer_text="30分钟", src="人工核对", votes=2, qtype="single")
+        assert r1["id"].startswith("auto-"), r1
+        assert r1.get("confirmed") is True, "人工闸门写进来的题必须标 confirmed：%r" % r1
+        assert r1["id"] in _learned_ids(), "ingest 后 id 应该在 learned.jsonl 里"
+        before = open(LEARNED, encoding="utf-8").read()
+        r2 = ingest(q, "D", src="人工核对")
+        assert r2.get("duplicate") is True, r2
+        assert open(LEARNED, encoding="utf-8").read() == before, "重复题不该再追加一行"
+        with open(LEARNED, "a", encoding="utf-8") as f:      # 老文件里那种没 confirmed 的自动记录
+            f.write(json.dumps({"id": "auto-legacy", "question": "未确认题面", "answer": "C",
+                                "answerText": "", "type": "unknown", "src": "", "votes": 0,
+                                "ts": "2026-01-01 00:00:00"}, ensure_ascii=False) + "\n")
+        build()
+        c = db_init()
+        rows = dict(c.execute("SELECT id, src FROM q").fetchall())
+        c.close()
+        assert r1["id"] in rows, "人工确认过的补录题应进索引：%r" % list(rows)[:5]
+        assert "auto-legacy" not in rows, "未人工确认的补录题不该进查题索引"
+    finally:
+        LEARNED, DB = old_learned, old_db
+    print("  solve 自检(补录)：ingest 去重 / confirmed 标记 / 未确认题不进索引 全过")
+
+
 def selftest_search():
     """红绿：解析 / 考试宝优先标记 / 站内双票 / 冷却短路 —— 用本地假页面，不联网。"""
     import tempfile
@@ -616,6 +678,8 @@ def merge_banks():
             r = json.loads(line)
         except Exception:
             continue
+        if not r.get("confirmed"):
+            continue      # 未人工确认的候选不合并
         k = norm(r.get("question") or "") or ("id:" + str(r.get("id")))   # 按题干去重，不受旧版 hash id 影响
         if k in seen:
             continue
@@ -631,8 +695,12 @@ def merge_banks():
                    "analysis": "自动补录，来源 %s，票数 %s，时间 %s。未经人工复核。"
                                % (r.get("src"), r.get("votes"), r.get("ts"))})
     os.makedirs(BANKS, exist_ok=True)
+    # generated=True ⇒ solve.build 与 webui.quiz("__all__") 都会跳过它：
+    # 这份库是「补录汇总」，不是正式题库，不该混进模拟考池和查题索引
+    # （它在索引里的正式身份是 learned.jsonl 里那些 confirmed 条目）。
     json.dump({"meta": {"title": "自动补录题库（未复核）", "questionCount": len(qs),
-                        "volumes": 1, "sourceNote": "solve_pipeline.py 自动收录，未经人工复核。"},
+                        "volumes": 1, "generated": True, "mergeOf": "learned.jsonl",
+                        "sourceNote": "solve_pipeline.py 自动收录，未经人工复核。"},
                "questions": qs},
               open(os.path.join(BANKS, "auto-learned.json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
@@ -654,6 +722,8 @@ def main():
         build()
     elif cmd == "search-selftest":
         selftest_search()
+    elif cmd == "learned-selftest":
+        selftest_learned()
     elif cmd == "stats":
         stats()
     elif cmd == "merge":
