@@ -13,6 +13,7 @@
   GET /api/harvest/commit?h=<hash>&key=C  确认入库（h 来自 /list）
   GET /api/harvest/ignore?h=<hash>        不收，标记为忽略
 """
+import glob
 import hashlib
 import json
 import os
@@ -142,11 +143,62 @@ def list_items(limit=20, include_done=False):
     return page
 
 
+_BANK_IDX = {"mtime": 0.0, "by_key": {}}
+
+
+def _bank_index():
+    """banks/*.json 的题面 → 规范化题面 → 题条，按前 12 字分桶。改动 bank 文件后自动重建。
+
+    为什么不能只靠 solve.lookup 的相似度：老 pending 记录只存了题干前 ~40 字，
+    跟题库里的完整题面差一截，相似度普遍 0.5–0.7，够不到 _bank_lookup 的 0.86 门槛
+    ⇒ 明明题库里就有答案，却让人手工补题面（实测 463 条待补里有 189 条是这种情况）。
+    """
+    files = sorted(glob.glob(os.path.join(ROOT, "banks", "*.json")))
+    newest = max([os.path.getmtime(f) for f in files] or [0.0])
+    if _BANK_IDX["mtime"] == newest and _BANK_IDX["by_key"]:
+        return _BANK_IDX["by_key"]
+    by_key = {}
+    for path in files:
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception:
+            continue
+        bank = os.path.basename(path)
+        for q in data.get("questions", []):
+            t = q.get("question") or ""
+            n = _norm(t)
+            if len(n) < 10:
+                continue
+            by_key.setdefault(n[:12], []).append({
+                "bank": bank, "id": q.get("id") or "", "question": t,
+                "answer": "".join(q.get("answerKeys") or []),
+                "answer_text": " / ".join(q.get("answerText") or [])})
+    _BANK_IDX["mtime"] = newest
+    _BANK_IDX["by_key"] = by_key
+    return by_key
+
+
+def _prefix_bank_hit(stem, min_len=10):
+    """按规范化前缀找题库里已有的那道题（截断题干的老记录靠这个认出来）。"""
+    ns = _norm(stem or "")
+    if len(ns) < min_len:
+        return None
+    for rec in _bank_index().get(ns[:12], []):
+        n = _norm(rec["question"])
+        if n.startswith(ns) or ns.startswith(n):
+            return rec
+    return None
+
+
 def _bank_lookup(stem, floor=0.86):
     """这题是不是已经在题库里了？有就给答案与出处，省掉人工补题面。
 
     实测：192 条「只有题干」的老记录里 175 条题库本来就有答案——
     它们缺的不是题面，是「已存在」这个判断。
+
+    两级判定：先走查题索引的模糊相似度（>=0.86）；够不到再用**规范化前缀**兜底
+    （题干被截断的老记录靠这个认出来，189 条）。
     """
     try:
         import solve
@@ -156,6 +208,11 @@ def _bank_lookup(stem, floor=0.86):
                     "bank_answer_text": row[7] or "", "bank_src": row[9], "bank_score": round(score, 3)}
     except Exception:
         pass
+    rec = _prefix_bank_hit(stem)
+    if rec:
+        return {"in_bank": True, "bank_id": rec["id"], "bank_answer": rec["answer"],
+                "bank_answer_text": rec["answer_text"], "bank_src": rec["bank"],
+                "bank_score": 1.0, "bank_match": "prefix"}
     return {"in_bank": False}
 
 
@@ -251,7 +308,11 @@ def build_entry(question, key, sources=None, when=None):
     stem, opts = parse_options(question)
     if len(opts) < 2:
         raise ValueError("题面里切不出 2 个以上的选项（判断题/简答不收，避免半成品进库）")
-    keys = [k.strip().upper() for k in re.split(r"[,，/、\s]+", key or "") if k.strip()]
+    keys = []
+    for tok in re.split(r"[,，/、\s]+", key or ""):     # 多选可以写成 "AC" / "ABD" / "A、C"
+        for ch in tok.strip().upper():
+            if ch.isalpha() and ch not in keys:
+                keys.append(ch)
     valid = {o["key"] for o in opts}
     bad = [k for k in keys if k not in valid]
     if not keys or bad:
@@ -349,6 +410,10 @@ def complete(h, question, answer, when=None):
         raise ValueError("题面里还是切不出 2 个以上选项（要 A. / B. 这种写法，判断题按 A.正确 B.错误 填）")
     if not (answer or "").strip():
         raise ValueError("答案没填：单选填 D，多选填 ABCD 或 A、B")
+    hit = _prefix_bank_hit(stem)
+    if hit:
+        raise ValueError("题库里已经有这题（%s %s，答案 %s）——去点「已有，从待收编里划掉」，别重复入库"
+                         % (hit["bank"], hit["id"], hit["answer"] or "未知"))
     return commit(h, answer, when, question=question)
 
 
@@ -442,6 +507,13 @@ def selftest():
         except ValueError:
             pass
 
+    # 多选：答案写成 "AC" / "ABD" / "A、C" 都得认（页面提示就是「D / ABD」）
+    for mult in ("AC", "A、C", "a c"):
+        mm = build_entry(q, mult)
+        assert mm["answerKeys"] == ["A", "C"], mm
+        assert mm["type"] == "multiple", mm
+        assert "、" in mm["answerText"], mm
+
     # 补题面：没选项 / 空题面 / 空答案 都必须拒绝（不写库）
     for bad_args, why in (((("", "A")), "空题面"), (("判断题没选项", "A"), "没选项"),
                           (("题干\nA. 甲\nB. 乙", ""), "空答案")):
@@ -455,7 +527,20 @@ def selftest():
 
     # 幂等：同题同答案 → 同 id（重复收编不会造出两条）
     assert build_entry(q, "B")["id"] == e["id"]
-    print("  harvest 自检：切选项 / 拒无选项 / 拒错答案 / 判断题型 / 幂等 id 全过")
+
+    # 前缀查重：老记录只存了题干前 ~40 字，靠前缀也得认出题库里已有
+    got = _prefix_bank_hit("杆上作业，随身携带工具的总重量不得超过多少K")
+    assert got is not None, "截断题干应能按前缀认出题库里的原题"
+    assert got["answer"], got
+    assert _prefix_bank_hit("") is None
+    assert _prefix_bank_hit("毫不相干的一道题面 zzz") is None
+    # 补题面时若题库已有 → 必须拒绝（别造出重复题）
+    try:
+        complete("deadbeef", got["question"] + "\nA. 甲\nB. 乙\nC. 丙\nD. 丁", "A")
+        raise AssertionError("题库里已有的题不该重复收编")
+    except ValueError:
+        pass
+    print("  harvest 自检：切选项 / 拒无选项 / 拒错答案 / 判断题型 / 幂等 id / 前缀查重 / 拒重复收编 全过")
 
 
 PLUGIN["selftest"] = selftest

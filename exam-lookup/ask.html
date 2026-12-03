@@ -1799,6 +1799,7 @@ function hvRender(){
     const pasteForm = it.in_bank ? "" : `<textarea data-paste="${it.h}" rows="4"
         placeholder="把带选项的完整题目粘进来，例如：&#10;题干……&#10;A. …&#10;B. …&#10;C. …&#10;D. …"
         style="width:100%;margin:.3rem 0"></textarea>
+      <div class="status" data-opthint="${it.h}"></div>
       <div class="bar" style="margin:.1rem 0 .3rem">
         <input data-ans="${it.h}" placeholder="答案字母，如 D / ABD" style="width:9rem">
         <button data-complete="${it.h}">补题面并收编</button>
@@ -1812,7 +1813,7 @@ function hvRender(){
       ${it.in_bank ? `<div class="badges" style="margin:.4rem 0">
           <span class="badge">题库已有答案 <b>${esc(it.bank_answer)}</b></span>
           <span class="badge">${esc(it.bank_id)}</span>
-          <span class="badge">相似度 ${Math.round((it.bank_score||0)*100)}%</span>
+          <span class="badge">${it.bank_match === "prefix" ? "题干前缀相同" : "相似度 " + Math.round((it.bank_score||0)*100) + "%"}</span>
           <span class="badge">${esc(it.bank_src || "")}</span>
         </div>
         <div class="bar" style="margin:.2rem 0 .4rem">
@@ -1836,6 +1837,19 @@ function hvRender(){
   box.querySelectorAll("button[data-ignore]").forEach(b => b.onclick = () => hvIgnore(b.dataset.ignore, b));
   box.querySelectorAll("button[data-complete]").forEach(b => b.onclick = () => hvComplete(b.dataset.complete, b));
   box.querySelectorAll("button[data-exists]").forEach(b => b.onclick = () => hvExists(b.dataset.exists, b));
+  // 粘完题面当场切一遍选项：切不出来就现在说，别等点了「收编」才报错
+  box.querySelectorAll("textarea[data-paste]").forEach(ta => {
+    ta.oninput = () => {
+      const hint = box.querySelector(`[data-opthint="${ta.dataset.paste}"]`);
+      if (!hint) return;
+      const txt = ta.value.trim();
+      if (!txt) { hint.textContent = ""; return; }
+      const opts = hvParseOpts(txt);
+      hint.textContent = opts.length >= 2
+        ? `切出 ${opts.length} 个选项：${opts.map(o => o.key).join(" / ")}`
+        : "还切不出 2 个以上选项（要 A. / B. 这种写法）";
+    };
+  });
   const bulkBtn = $("#hvbulk");
   if(bulkBtn) bulkBtn.onclick = async () => {
     bulkBtn.disabled = true; $("#hvbulkst").textContent = "划掉中…";
@@ -1882,6 +1896,16 @@ async function hvExists(h, btn){
     $("#hvmsg").textContent = "标记失败：" + e.message;
     btn.disabled = false;
   }
+}
+
+/* 题面里的选项：前端先切一遍（跟后端 parse_options 同一套写法），当场给反馈 */
+function hvParseOpts(text){
+  const opts = [];
+  for (const raw of (text || "").split(/\r?\n/)){
+    const m = /^\s*([A-Ha-h])\s*[.、．)）]\s*(.+)$/.exec(raw);
+    if (m) opts.push({key: m[1].toUpperCase(), text: m[2].trim()});
+  }
+  return opts;
 }
 
 async function hvComplete(h, btn){
