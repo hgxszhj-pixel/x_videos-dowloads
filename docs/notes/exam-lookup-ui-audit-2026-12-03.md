@@ -1,51 +1,65 @@
-# exam-lookup 网页 UI 审计（Hallmark sloplint，2026-12-03）
+# exam-lookup 网页 UI 审计与整改（Hallmark sloplint，2026-12-03）
 
 > 工具：[Hallmark](https://github.com/Nutlope/hallmark) 的 `sloplint.mjs`（已装为 Claude Code plugin `hallmark@hallmark`），
-> 定位：**反 AI 味设计 lint**。本轮用它的 **Floor / Reflex / Finish 三层门禁**给 exam-lookup 的自研页面做体检。
-> 只做**审计**，未改任何页面代码。
+> 定位：**反 AI 味设计 lint**（16 条 Floor + Reflex + Finish 三层门禁）。
+> 本轮：**审计 → 整改 → 落成只读门禁**。整改只动 `exam-lookup/ask.html`（唯一的活页）。
 
 ## 怎么跑（可复算）
 ```bash
-SL=~/.claude/plugins/cache/hallmark/hallmark/2.0.0/hallmark/scripts/sloplint.mjs
-node "$SL" exam-lookup/ask.html exam-lookup/edu.html exam-lookup/kb.html            # 静态层
-export HALLMARK_PUPPETEER=<装有 puppeteer-core 的目录>                              # 渲染层需要
-export CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-node "$SL" exam-lookup/ask.html --render                                           # 真浏览器 8 个宽度
+cd exam-lookup
+bash scripts/ui_lint.sh            # 静态层(秒级)
+bash scripts/ui_lint.sh --render   # 加真浏览器渲染层(慢,8 个宽度)
 ```
-产物：`exam-lookup/.hallmark/shots/`（skill 自带 .gitignore，不入库）。
+门禁脚本会自己找 `~/.claude/plugins/cache/hallmark/hallmark/*/hallmark/scripts/sloplint.mjs`（版本号用 glob 兜住升级）；
+找不到就**跳过不算失败**。渲染层需要 `puppeteer-core`（`HALLMARK_PUPPETEER` 指到装有它的目录）+ 本机 Chrome。
 
-## 结论：自研 3 页 = 43 FAIL / 15 REFLEX / 7 WARN（静态）+ ask.html 渲染层 32 FAIL / 12 REFLEX / 4 WARN
-> ⚠️ **先把抓取件剔掉**：`exam-lookup/` 里的 `ks.html`(360搜索快照) `sg2.html`(搜狗) `ctyun.html` `help.html`(天翼云)
-> `s.html`(考试酷) `g.html`(Gitee) 都是**第三方页面快照**，审计它们没有意义 —— 它们贡献了 1240 条 FAIL 中的
-> **约 1200 条**（ks.html 一家 1487 条），真正的自研页面只有 ask / edu / kb。
+## 先划清边界（审计前必做，否则数字全是噪音）
+- **只审自研页**：`ask.html` 是唯一活页（`webui.py` 的 `GET /` 直接吐它，`exam-lookup/.gitignore` 只放行 `!ask.html`）。
+  `kb.html` / `edu.html` / `ml.html` 是**未跟踪的本地残file**；`ks.html`(360搜索) `sg2.html`(搜狗) `ctyun.html` `help.html`(天翼云)
+  `s.html`(考试酷) `g.html`(Gitee) 是**第三方页面快照** —— 整目录一起审会得到 1240 条 FAIL，
+  其中约 1200 条来自抓取件（ks.html 一家 1487 条）。**门禁只审 `ask.html`。**
+- **Hallmark 的营销页门禁不适用**（Floor 不可豁免 ⇒ 只能在门禁脚本里显式排除）：
+  `20`(CSS 首行盖 Hallmark stamp，只对 Hallmark 自己产出的页面有意义)、
+  `19`(文案里的破折号，规则针对英文散文；本页是中文)、
+  `77`(页面要 6–9 个 section，落地页要求)、`79`(首屏不许有空白)、`44b`(hero 三件套) —— 本页是**单屏工具**。
 
-## 真问题（按性价比排序）
-| # | 问题 | 证据 | 修法 |
-|---|---|---|---|
-| 1 | **移动端 tab 栏炸行**：320px 下 6 个 tab 文字换行，「免费资源」换 4 行 | gate 49a，渲染层 | tab 容器 `flex-wrap: nowrap` + 横向滚动，或标签缩短 |
-| 2 | **三页都没有 `:focus-visible`** | gate 26a ×3 | 给 `button/a/input/select` 统一加焦点环（≥3:1 即时出现） |
-| 3 | **三页都没有 `overflow-x: clip`** | gate 34 ×3 | `html, body { overflow-x: clip }` |
-| 4 | **颜色字面量没进 token** | gate 48：ask 42 处 / kb 15 处 / edu 5 处 | `kb.html` `edu.html` **一个 `var(--)` 都没有**；ask.html 有 88 个 `var(--)` 但仍混着 42 个字面量 → 收进 `:root` token |
-| 5 | **中点 meta 串**（AI 味最重处） | gate 63：ask 4 处 | 如「选库练习 · 答完立刻看对错和解析 · …」→ 换行/分栏/发丝线分隔，或只留 byline 一处 |
-| 6 | **1440px 下 hero 下方 385px 空白** | gate 79（渲染层） | 首屏内容居中或加视觉，别拿文案填 |
-| 7 | `<svg>` 缺 `aria-hidden`/`aria-label` | gate 33（help.html） | 装饰性图标加 `aria-hidden="true"` |
-| 8 | 文案里的破折号 / 缺 `lang` 与 meta description | gate 19、F23 | 破折号换逗号冒号；`<html lang="zh-CN">` + 一句 meta description |
+## 整改前 → 整改后
+| | 静态层 | 渲染层 |
+|---|---|---|
+| 整改前 | **31 FAIL** / 11 REFLEX / 4 WARN | **32 FAIL** / 12 REFLEX / 4 WARN |
+| 整改后 | **0 FAIL** / 11 REFLEX / 0 WARN | **0 FAIL** / 11 REFLEX / 0 WARN |
 
-**REFLEX 里值得看的**：间距不在 4px 网格（gate 24b，452 条里绝大多数来自抓取件）；纯白底（7b，工具型页面可保留）；
-`:active`/`:disabled` 态缺失（26b）。
+剩的 11 条 REFLEX 是「纯白底」（`7b`）—— 本页刻意用高对比中性色（文件里写明「主色走高对比中性色」），REFLEX 本就不拦发布。
 
-## **不适用**于本仓的 Hallmark 专属规则（别照抄）
-- **gate 20「CSS 首行必须是 Hallmark stamp」** —— 只对 Hallmark 自己产出的页面有意义，自研页无脑忽略。
-- **gate 77「页面要 6–9 个 section」** —— 那是营销落地页的要求；ask.html 是**单屏工具**，1 个 section 是对的。
-- **gate 44b「hero 三件套必须在 1280×800 内可见」** —— 同上，工具页没有 hero 叙事。
-- **gate 8「禁编造指标/证言/logo 墙」** —— 本仓没有这类内容，本来就不触发。
+## 改了什么（ask.html）
+| # | 问题 | 修法 |
+|---|---|---|
+| 1 | **移动端 tab 炸行**：320px 下 6 个 tab 换行，「免费资源」换 4 行 | `.tab{white-space:nowrap;flex:0 0 auto}` + `.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}` |
+| 2 | **横向滚动条（三个宽度全中，实测 scrollWidth 389/789/1461 vs 视口 375/768/1440）** | 根因：`.top` 是 body 的**直接子元素**，却带着 `.wrap` 的横向负 margin(-1.25rem) ⇒ 比视口宽 21px。改成 `margin:-1.4rem 0 1.25rem`（满宽交给块级本身，内容对齐交给 `.topin` 的 max-width + 同样 padding）；窄屏同理 |
+| 3 | `.skip` 跳转链���用 `left:-9999px`，靠 clip 硬切 | 改 `transform:translateY(-250%)`（聚焦时 `transform:none`），横向不再溢出 |
+| 4 | **textarea / select 边框对比度 1.31:1 < 3:1**（非文本对比度） | 新增 `--control-line` token（暗 #6b6b73 / 亮 #8b8b93，均 ≥3:1），控件边框改用它 |
+| 5 | 颜色字面量散在 CSS/JS 里（`#fff` / `#2b6` / `#c33` / `#2a2f3a` / `#12141a`） | 全部进 `:root` token：`--on-chip` / `--embed-bg` / `--embed-line`，并把 `var(--accent,#2b6)` 的字面量 fallback 去掉；JS 里 `el.style.border` 也改用 `var(--ok)/var(--bad)` |
+| 6 | 进度条动画 `transition:width`（动画 width 是性能坑） | 改 `transform:scaleX()` + `transform-origin:left`，JS 四处从 `style.width` 改成 `style.transform` |
+| 7 | 中点 meta 串 ×7（「选库练习 · 答完立刻看对错和解析 · …」——AI 味最重处） | 改逗号/分号 + `<br>` 分行 |
+| 8 | 文案里的破折号 | 顺手改掉几处（其余保留：中文破折号是正常标点，见白名单） |
+| 9 | textarea 焦点环用 `border + box-shadow` 且带渐入过渡（焦点环必须即时出现） | 焦点环统一走 `outline`（与全局 `:focus-visible` 规则一致），去掉 box-shadow 过渡 |
+| 10 | 长按钮标签「导出本库 md（丢进 Obsidian / Notion）」 | 标签缩短为「导出本库 md」，括号内容进 `title` |
+| 11 | `.moremenu` 既有边框又有宽柔阴影 | 二选一：保边框（浅色下白底需要边），去掉 `--shadow-md` |
+| 12 | `.status` 数字未用等宽数字 | 加 `font-variant-numeric:tabular-nums` |
 
-## 复跑建议
-把静态层挂成一条**只读门禁**（不改代码、只报数），例如给 exam-lookup 加
-`bash scripts/ui_lint.sh`（跑 sloplint + 按本仓白名单过滤 gate 20/44b/77），新页面进来时跑一次；
-渲染层（`--render`）较慢，适合手动触发而不是每次提交都跑。
+## 验证
+- `bash scripts/ui_lint.sh` → **0 FAIL / 11 REFLEX / 0 WARN**，退出 0；`--render` 同上 ✓
+- `python3 webui.py selftest` → **OK**（webui.py 对 ask.html 有 `isOrd` 断言契约，未破坏）✓
+- 内联 JS `node --check` → 语法 OK ✓
+- puppeteer 实测横向溢出：375/768/1440 三宽度 `scrollWidth == clientWidth` ✓（改前 389/789/1461）
+- 截图人工确认：375px 下 tab 单行 + 横向可滚；1440px 顶栏满宽、内容对齐 ✓
+
+## 已知遗留（有意不改）
+- **REFLEX 7b 纯白底 ×11**：中性配色是本页刻意的设计（见文件头注释），REFLEX 不拦发布。
+- **Hallmark 未装时门禁跳过**（退出 0 而不是失败）—— 门禁不能因为"工具没装"把提交堵死。
+- 编辑期 Floor hook（`install-hook.mjs`）**未装**：它要改全局设置，需单独拍板。
 
 ## 关联
+- 门禁脚本：`exam-lookup/scripts/ui_lint.sh`（白名单写在脚本头部，改白名单要连理由一起改）
 - 工具本体：`~/.claude/plugins/cache/hallmark/hallmark/2.0.0/hallmark/`（SKILL.md 18KB + references/ 30+ + scripts/ 14 个）
-- 仓库现状：`exam-lookup/design-system/exam-lookup/` 只有 **MASTER.md + pages/practice.md 两份规范**，**没有 CSS token 文件**
-  —— 这是 gate 48 这么多命中的根因：规范写了，token 层还没落地。
+- 与本仓既有 anti-slop Stop hook 同域（那个管文本，这个管前端）

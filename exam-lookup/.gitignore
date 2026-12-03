@@ -23,3 +23,6 @@ learned.jsonl
 *.txt
 !solve-使用说明.txt
 /*.json
+
+# ── Hallmark sloplint 的渲染产物(可再生成) ──
+.hallmark/

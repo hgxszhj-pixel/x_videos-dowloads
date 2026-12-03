@@ -20,6 +20,9 @@
     --ok:#22c55e; --ok-soft:rgba(34,197,94,.13);
     --bad:#ef4444; --bad-soft:rgba(239,68,68,.13);
     --mark:#fbbf24;
+    --on-chip:#f9f9f6;            /* 色块上的字色 */
+    --control-line:#6b6b73;       /* 表单控件边框(与卡片底 ≥3:1) */
+    --embed-bg:#12141a; --embed-line:#2a2f3a;   /* 内嵌 iframe 自带深色底 */
     --shadow-sm:0 1px 2px rgba(0,0,0,.35);
     --shadow-md:0 8px 24px rgba(0,0,0,.45);
     --dur:150ms; --ease:cubic-bezier(.2,.8,.2,1);
@@ -33,22 +36,27 @@
     --ok:#15803d; --ok-soft:rgba(21,128,61,.09);
     --bad:#b91c1c; --bad-soft:rgba(185,28,28,.08);
     --mark:#b45309;
+    --on-chip:#f9f9f6;
+    --control-line:#8b8b93;
+    --embed-bg:#12141a; --embed-line:#2a2f3a;
     --shadow-sm:0 1px 2px rgba(0,0,0,.05);
     --shadow-md:0 8px 24px rgba(0,0,0,.12);
     color-scheme:light;
   }
-  html{font-size:var(--fs); scroll-padding-top:5rem}
+  html{font-size:var(--fs); scroll-padding-top:5rem;overflow-x:clip}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--fg);
+  body{margin:0;background:var(--bg);color:var(--fg);overflow-x:clip;
        font:1rem/1.7 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
        -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
   .wrap{max-width:var(--maxw,840px);margin:0 auto;padding:1.4rem 1.25rem 5rem}
-  .skip{position:absolute;left:-9999px}
-  .skip:focus{left:1rem;top:.6rem;z-index:30;background:var(--bg);color:var(--fg);
+  .skip{position:absolute;left:0;top:0;transform:translateY(-250%)}
+  .skip:focus{transform:none;left:1rem;top:.6rem;z-index:30;background:var(--bg);color:var(--fg);
         border:1px solid var(--line);border-radius:var(--r-sm);padding:.4rem .8rem}
   /* 顶栏：粘住，翻长题时也能调字号 */
   .top{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--line);
-       margin:-1.4rem -1.25rem 1.25rem;padding:.6rem 1.25rem}
+       /* 顶栏是 body 的直接子元素,横向负 margin 会让它比视口宽 21px(并撑出横向滚动条);
+          满宽交给块级本身,内容对齐交给 .topin 的 max-width + 同样的左右 padding */
+       margin:-1.4rem 0 1.25rem;padding:.6rem 1.25rem}
   @supports (background:color-mix(in srgb,red 50%,blue)){
     .top{background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px)}
   }
@@ -57,9 +65,11 @@
          font-variant-numeric:tabular-nums}
   /* 分段式 tabs：shadcn TabsList —— 一条 muted 底槽，选中项浮起来 */
   .tabs{display:inline-flex;align-items:center;gap:.15rem;padding:.2rem;background:var(--pill);
-        border-radius:var(--r-md);margin-right:auto}
+        border-radius:var(--r-md);margin-right:auto;max-width:100%;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
   .tab{padding:.34rem .95rem;border:0;border-radius:var(--r-sm);background:transparent;color:var(--dim);
        cursor:pointer;font-family:inherit;font-size:1rem;font-weight:600;
+       white-space:nowrap;flex:0 0 auto;
        transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
   .tab:hover{color:var(--fg)}
   .tab.on{background:var(--card);color:var(--fg);box-shadow:var(--shadow-sm)}
@@ -73,10 +83,11 @@
   h1{font-size:1.35rem;margin:0 0 .35rem;text-wrap:balance;letter-spacing:-.01em}
   .sub{color:var(--dim);font-size:.92rem;margin-bottom:1.1rem;text-wrap:pretty}
   textarea{width:100%;min-height:6.4rem;resize:vertical;padding:.7rem .85rem;border-radius:var(--r-md);
-           border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;
-           transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+           border:1px solid var(--control-line);background:var(--card);color:var(--fg);font:inherit;
+           transition:border-color var(--dur) var(--ease)}
   textarea:hover{border-color:var(--ring)}
-  textarea:focus-visible{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 28%,transparent)}
+  /* 焦点环走 outline(即时出现),不用 box-shadow 渐入 */
+  textarea:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
   .bar{display:flex;align-items:center;gap:.6rem;margin:.8rem 0 1.2rem;flex-wrap:wrap}
   /* 按钮：shadcn 变体 —— default(高对比中性) / outline / ghost；高度一致、圆角 6px */
   button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
@@ -90,12 +101,12 @@
   button.ghost{background:transparent;border-color:var(--line);color:var(--dim)}
   button.ghost:hover{background:var(--hover);color:var(--fg)}
   button:disabled{opacity:.5;cursor:not-allowed}
-  select{padding:.45rem .6rem;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);
+  select{padding:.45rem .6rem;border-radius:var(--r-sm);border:1px solid var(--control-line);background:var(--card);
          color:var(--fg);font-family:inherit;font-size:1rem;max-width:26rem;
          transition:border-color var(--dur) var(--ease)}
   select:hover{border-color:var(--ring)}
   label{color:var(--dim);font-size:.92rem;display:flex;gap:.45rem;align-items:center}
-  .status{color:var(--dim);font-size:.92rem}
+  .status{color:var(--dim);font-size:.92rem;font-variant-numeric:tabular-nums}
   .hint{color:var(--dim);font-size:.88rem;margin:-.4rem 0 1rem}
   kbd{font:600 .8rem ui-monospace,Menlo,monospace;background:var(--pill);color:var(--fg);
       border:1px solid var(--line);border-radius:4px;padding:.05rem .3rem;white-space:nowrap}
@@ -105,6 +116,8 @@
     outline:2px solid var(--ring);outline-offset:2px}
   @media (max-width:560px){
     .wrap{padding:1rem .8rem 4rem}
+    /* 顶栏要跟着 .wrap 的窄屏 padding 走 —— 否则负 margin 比容器宽 21px,靠 clip 硬切 */
+    .top{margin:-1rem 0 1rem;padding:.6rem .8rem}
     select{max-width:100%}
     .fsbtn{width:2.4rem;height:2.4rem}      /* 手机上手点得准一点 */
   }
@@ -133,15 +146,16 @@
   .opt.sel .k{background:var(--fg);color:var(--bg);border-color:var(--fg)}
   .opt.right{border-color:var(--ok);background:var(--ok-soft)}
   .opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
-  .opt.right .k{background:var(--ok);color:#fff}
-  .opt.wrong .k{background:var(--bad);color:#fff}
+  .opt.right .k{background:var(--ok);color:var(--on-chip)}
+  .opt.wrong .k{background:var(--bad);color:var(--on-chip)}
   .verdict{font-weight:700;font-size:1rem;margin:.4rem 0 .6rem}
   .verdict.ok{color:var(--ok)} .verdict.no{color:var(--bad)}
   .prog.bad{color:var(--bad)}
   .prog{font:600 .82rem ui-monospace,Menlo,monospace;color:var(--dim);font-variant-numeric:tabular-nums}
   .track{height:4px;background:var(--pill);border-radius:999px;overflow:hidden;margin:.2rem 0 .9rem}
-  .track i{display:block;height:100%;background:var(--fg);width:0;
-           transition:width 200ms var(--ease)}
+  .track i{display:block;height:100%;background:var(--fg);width:100%;
+           transform:scaleX(0);transform-origin:left center;
+           transition:transform 200ms var(--ease)}
   .wrongitem{border-top:1px dashed var(--line);padding:.7rem 0}
   .wrongitem:first-child{border-top:0}
   .lbl{color:var(--dim);font-size:.95rem}    /* 行标签不是控件，字号贴着正文 */
@@ -163,7 +177,7 @@
   details.more[open]>summary{color:var(--fg);border-color:var(--ring)}
   .moremenu{position:absolute;z-index:20;top:calc(100% + .35rem);right:0;display:flex;flex-direction:column;
         gap:.1rem;padding:.3rem;background:var(--card);border:1px solid var(--line);
-        border-radius:var(--r-md);box-shadow:var(--shadow-md);min-width:20rem;
+        border-radius:var(--r-md);min-width:20rem;
         transform-origin:top right;animation:pop 180ms var(--ease)}
   @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
   .moremenu button{justify-content:flex-start;text-align:left;background:transparent;color:var(--fg);
@@ -208,7 +222,7 @@
   <!-- ================= 查题 ================= -->
   <section id="pane-ask" role="tabpanel" aria-labelledby="tab-ask">
     <h1>查题</h1>
-    <div class="sub">本地题库给答案 · 官方原文给依据（管理办法 / 解读 / YD5201 / 教材 / 视频课件）</div>
+    <div class="sub">本地题库给答案，官方原文给依据（管理办法 / 解读 / YD5201 / 教材 / 视频课件）</div>
     <textarea id="q" autofocus aria-label="要查的题目" placeholder="粘贴题目，带不带选项都行（Ctrl/⌘ + Enter 查询）"></textarea>
     <div class="bar">
       <button id="go">查询</button>
@@ -239,7 +253,7 @@
   <!-- ================= 刷题 ================= -->
   <section id="pane-quiz" class="hide" role="tabpanel" aria-labelledby="tab-quiz">
     <h1>刷题</h1>
-    <div class="sub">选库练习 · 答完立刻看对错和解析 · 「看原文依据」直连官方文件 ·
+    <div class="sub">选库练习，答完立刻看对错和解析；「看原文依据」直连官方文件。<br>
       模拟考按真题卷来：60 分钟、随机抽题、<b>交卷前不给答案</b>，交卷后逐题回顾</div>
     <div class="badges" id="allstat" aria-live="polite"></div>
     <div class="bar">
@@ -271,7 +285,7 @@
         <summary>⋯ 导出／备份</summary>
         <div class="moremenu">
           <button id="expbank" class="ghost">导出本库 txt（整个题库，可打印）</button>
-          <button id="expbankmd" class="ghost">导出本库 md（丢进 Obsidian / Notion）</button>
+          <button id="expbankmd" class="ghost" title="丢进 Obsidian / Notion">导出本库 md</button>
           <button id="expwrongs" class="ghost">错题本导出 json（换浏览器时用）</button>
           <button id="impwrongs" class="ghost">错题本导入 json（合并，不覆盖）</button>
           <button id="clrwrongs" class="ghost">清空本库错题本（不可撤）</button>
@@ -283,8 +297,8 @@
       <span class="prog" id="clock"></span>
       <span class="status" id="qst"></span></div>
     <div class="track"><i id="fill"></i></div>
-    <div class="hint">键盘：<kbd>1</kbd>–<kbd>5</kbd> 选选项 · <kbd>Enter</kbd> 提交 / 下一题 ·
-      <kbd>⌘</kbd>+<kbd>=</kbd> / <kbd>⌘</kbd>+<kbd>−</kbd> 调字号　｜　
+    <div class="hint">键盘：<kbd>1</kbd>～<kbd>5</kbd> 选选项，<kbd>Enter</kbd> 提交 / 下一题，
+      <kbd>⌘</kbd>+<kbd>=</kbd> / <kbd>⌘</kbd>+<kbd>−</kbd> 调字号　｜
       错题本 json 放在右上「导出／备份」里：换浏览器 / 换机器时把错题搬过去（合并，不覆盖）</div>
     <div id="quizbody"></div>
   </section>
@@ -293,7 +307,7 @@
   <section id="pane-card" class="hide" role="tabpanel" aria-labelledby="tab-card">
     <h1>背题</h1>
     <div class="sub">先自己想，再点「看答案」；记住了跳过，没记住的进待背清单，下次只背这些。
-      下拉里两类材料：<b>问答体</b>（官方问答手册原文）和<b>题库 · 看题看答案</b>（把刷题题库连选项带答案一起过，只背不判分——要判分去「刷题」）。</div>
+      下拉里两类材料：<b>问答体</b>（官方问答手册原文）和<b>题库 · 看题看答案</b>（把刷题题库连选项带答案一起过，只背不判分，要判分去「刷题」）。</div>
     <div class="badges" id="cardstat" aria-live="polite"></div>
     <div class="bar">
       <select id="cbook" aria-label="选背题材料"></select>
@@ -322,7 +336,7 @@
     <div class="bar" style="margin-bottom:.4rem">
       <span class="prog" id="cprog">未开始</span><span class="status" id="cqst"></span></div>
     <div class="track"><i id="cfill"></i></div>
-    <div class="hint">键盘：<kbd>空格</kbd>/<kbd>Enter</kbd> 看答案 · <kbd>1</kbd> 没记住 · <kbd>2</kbd> 记住了 ·
+    <div class="hint">键盘：<kbd>空格</kbd>/<kbd>Enter</kbd> 看答案，<kbd>1</kbd> 没记住，<kbd>2</kbd> 记住了，
       <kbd>→</kbd> 跳过　｜　待背清单跟错题本一样存在本机浏览器里，换机器用上面的 json 搬</div>
     <div id="cardbody"></div>
   </section>
@@ -348,13 +362,13 @@
       <span class="prog" id="rvprog">未开始</span>
     </div>
     <div id="rvbody"></div>
-    <div class="hint">键盘：<kbd>空格</kbd> 看答案 · <kbd>1</kbd> 不会 · <kbd>2</kbd> 勉强 · <kbd>3</kbd> 会 · <kbd>4</kbd> 秒答</div>
+    <div class="hint">键盘：<kbd>空格</kbd> 看答案，<kbd>1</kbd> 不会，<kbd>2</kbd> 勉强，<kbd>3</kbd> 会，<kbd>4</kbd> 秒答</div>
   </section>
 
   <section id="pane-ffd" class="hide" role="tabpanel" aria-labelledby="tab-ffd">
     <h2 style="margin:.2rem 0 .1rem">免费资源清单</h2>
     <div class="hint" style="margin:0 0 .5rem">来自 GitHub 的 free-for-dev（1 365 条 / 57 分类），每周一 08:00 自动刷新。搜关键词或点左侧分类。</div>
-    <iframe id="ffdframe" title="免费资源清单" style="width:100%;height:78vh;border:1px solid #2a2f3a;border-radius:10px;background:#12141a"></iframe>
+    <iframe id="ffdframe" title="免费资源清单" style="width:100%;height:78vh;border:1px solid var(--embed-line);border-radius:10px;background:var(--embed-bg)"></iframe>
   </section>
 
   <section id="pane-harvest" class="hide" role="tabpanel" aria-labelledby="tab-harvest">
@@ -618,7 +632,7 @@ function renderImp(){
   const box = $("#impout");
   const miss = d.items.filter(x => x.status !== "bank");
   box.innerHTML = `
-    <div class="sub" style="margin:1.3rem 0 .5rem">导入结果 · ${esc(d.name)}</div>
+    <div class="sub" style="margin:1.3rem 0 .5rem">导入结果：${esc(d.name)}</div>
     <div class="badges">
       <span class="badge">共 <b>${d.total}</b> 题</span>
       <span class="badge">题库命中 <b>${d.hit}</b></span>
@@ -722,7 +736,7 @@ async function runImpModel(){
   btn.disabled = false;
   btn.textContent = "再兜底一遍";
   const hit = out.filter(x => x.r && x.r.answer).length;
-  $("#impfill").innerHTML = `<div class="sub" style="margin:1rem 0 .4rem">联网兜底结果 · 给出答案 ${hit}/${out.length}</div>` +
+  $("#impfill").innerHTML = `<div class="sub" style="margin:1rem 0 .4rem">联网兜底结果：给出答案 ${hit}/${out.length}</div>` +
     `<div class="card" style="padding:0 1rem">` + out.map(x => `
       <div class="wrongitem">
         <div class="qstem" style="font-size:1rem">${esc(x.q.slice(0, 140))}</div>
@@ -996,7 +1010,7 @@ function renderQ(){
          </div>`).join("")
     : (q.options || []).map(o =>
     `<button type="button" class="opt" data-k="${esc(o.key)}"><span class="k">${esc(o.key)}</span><span>${esc(o.text)}</span>`
-    + (isOrd(q) ? `<span class="ord" style="margin-left:auto;font-weight:700;color:var(--accent,#2b6)"></span>` : "")
+    + (isOrd(q) ? `<span class="ord" style="margin-left:auto;font-weight:700;color:var(--accent)"></span>` : "")
     + `</button>`).join("");
   $("#quizbody").innerHTML = `
     <div class="card">
@@ -1033,13 +1047,13 @@ function updateProg(){
   const q = S.qs[S.i];
   if(S.mock){
     $("#prog").textContent = q ? `第 ${S.i + 1}/${S.qs.length} 题 · 已答 ${S.answered}` : "未开始";
-    $("#fill").style.width = S.qs.length ? ((S.i + (S.done ? 1 : 0)) / S.qs.length * 100) + "%" : "0%";
+    $("#fill").style.transform = "scaleX(" + (S.qs.length ? (S.i + (S.done ? 1 : 0)) / S.qs.length : 0) + ")";
     return;
   }
   const ans = S.right + S.wrong.length;
   $("#prog").textContent = q ? `第 ${S.i + 1}/${S.qs.length} 题 · 已对 ${S.right}`
     + ` · 正确率 ${ans ? Math.round(S.right / ans * 100) : 0}%` : "未开始";
-  $("#fill").style.width = S.qs.length ? ((S.i + (S.done ? 1 : 0)) / S.qs.length * 100) + "%" : "0";
+  $("#fill").style.transform = "scaleX(" + (S.qs.length ? (S.i + (S.done ? 1 : 0)) / S.qs.length : 0) + ")";
 }
 
 function pick(k){
@@ -1119,7 +1133,7 @@ function submit(){
     (verdict.detail || []).forEach(d => {
       const el = document.querySelector(`.blankin[data-i="${d.i}"]`);
       if(!el) return;
-      el.style.border = d.ok ? "2px solid #2b6" : "2px solid #c33";
+      el.style.border = d.ok ? "2px solid var(--ok)" : "2px solid var(--bad)";
       el.readOnly = true;                                     // 判完就锁住，免得改了分数对不上
       if(!d.ok) el.title = "正确答案：" + d.want;
     });
@@ -1434,13 +1448,13 @@ function updateCardProg(){
   const it = C.items[C.i];
   $("#cprog").textContent = it
     ? `第 ${C.i + 1}/${C.items.length} 条 · 记住 ${C.ok} · 没记住 ${C.miss.length}` : "未开始";
-  $("#cfill").style.width = C.items.length ? (C.i / C.items.length * 100) + "%" : "0";
+  $("#cfill").style.transform = "scaleX(" + (C.items.length ? C.i / C.items.length : 0) + ")";
 }
 
 function finishCard(){
   const tot = C.items.length, miss = C.miss.length, yes = tot - miss;
   $("#cprog").textContent = tot ? `本轮 ${tot} 条 · 记住 ${yes} · 没记住 ${miss}` : "未开始";
-  $("#cfill").style.width = tot ? "100%" : "0";
+  $("#cfill").style.transform = "scaleX(" + (tot ? 1 : 0) + ")";
   const list = C.miss.map((it, i) => `
     <div class="wrongitem">
       <div class="qstem" style="font-size:1rem;font-weight:600;margin:.2rem 0 .35rem">${i + 1}. ${esc(it.q)}</div>
@@ -1577,7 +1591,7 @@ function rvStats(s){
     `<span class="badge">队列 <b>${s.total}</b> 道</span>` +
     `<span class="badge">今天到期 <b>${s.due}</b> 道</span>` +
     `<span class="badge">最长间隔 <b>${s.interval_max}</b> 天</span>` +
-    (s.orphans ? `<span class="badge" title="题库里查不到原题的卡" style="color:#c33">失效卡 <b>${s.orphans}</b></span>` : "") +
+    (s.orphans ? `<span class="badge" title="题库里查不到原题的卡" style="color:var(--bad)">失效卡 <b>${s.orphans}</b></span>` : "") +
     (s.recovered ? `<span class="badge">状态文件曾损坏，已重置</span>` : "");
 }
 
@@ -1803,7 +1817,7 @@ function hvRender(){
         </div>
         <div class="bar" style="margin:.2rem 0 .4rem">
           <button data-exists="${it.h}">已有，从待收编里划掉</button>
-          <span class="status">不必补题面——库里已经有这题和答案了</span>
+          <span class="status">不必补题面，库里已经有这题和答案了</span>
         </div>
         ${it.bank_answer_text ? `<div class="analysis"><b>题库答案原文：</b>${esc(it.bank_answer_text)}</div>` : ""}` : ""}
       ${optionBlock}
