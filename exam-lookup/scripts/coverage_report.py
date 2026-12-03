@@ -125,9 +125,32 @@ def main():
         for gap, sub, want, got in sorted(gaps, reverse=True)[:8]:
             print("   %-26s 缺 %3d / %3d" % (sub[:26], gap, want))
 
-    print("\n注意：**抓下来 ≠ 变成题**。题条目前不记来源附件名（只有 srcBank/analysis 里的零散线索），"
-          "\n      所以「这份材料出没出题」还无法自动判定 —— 要让覆盖度可驾驶，"
-          "\n      得让解析脚本给题条写上来源（见 checklist）。")
+    # ── 第二层：材料 → 出题（靠题条里的 source 字段；scripts/backfill_sources.py 回填）──
+    src_by_q = {}
+    for name, n, topics, meta in bks:
+        bp = os.path.join(BANKS, name)
+        try:
+            with open(bp, encoding="utf-8") as f:
+                d = json.load(f)
+        except Exception:
+            continue
+        for q in d.get("questions", []):
+            if q.get("source"):
+                src_by_q[q["source"]] = src_by_q.get(q["source"], 0) + 1
+    if src_by_q:
+        print("\n材料 → 出题（题条 source 字段回填；能定位的 %d 题 / %d 份材料）"
+              % (sum(src_by_q.values()), len(src_by_q)))
+        zero = []
+        for sub in sorted(dl):
+            for fn in sorted(dl[sub]):
+                rel = os.path.join("crawl", "attach", sub, fn)
+                if rel not in src_by_q:
+                    zero.append((sub, fn))
+        print("   已抓但**一道题都没出**的材料：%d 份（= 下一步该解析哪一份）" % len(zero))
+        for sub, fn in zero[:8]:
+            print("      %-22s %s" % (sub[:22], fn[:44]))
+        print("\n注意：公开题库（保密公开题/公开题-*）的出处**在站点上、不在本地材料里** ⇒ "
+              "对它们来说 source 应记站点+分类，不是附件；本地材料覆盖只对附件/教材型题库有意义。")
     return 1 if (args.strict and (tot_man - tot_dl) > 0) else 0
 
 
